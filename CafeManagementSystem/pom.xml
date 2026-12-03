@@ -11,6 +11,17 @@
         <maven.compiler.target>17</maven.compiler.target>
         <exec.mainClass>com.cafemanagement.view.MainApp</exec.mainClass>
     </properties>
+    <build>
+        <resources>
+            <resource>
+                <directory>src/main/resources</directory>
+            </resource>
+            <resource>
+                <directory>images</directory>
+                <targetPath>images</targetPath>
+            </resource>
+        </resources>
+    </build>
     <dependencies>
         <dependency>
             <groupId>com.mysql</groupId>

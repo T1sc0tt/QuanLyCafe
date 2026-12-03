@@ -323,11 +323,17 @@ public class MenuPanel extends JPanel {
         JTextField txtImg = new JTextField(isEdit && product.getImagePath() != null ? product.getImagePath() : "images/cafe_den.png");
         JButton btnBrowse = new JButton("📁 Chọn...");
         btnBrowse.addActionListener(e -> {
-            JFileChooser fc = new JFileChooser(new File("images"));
+            File imagesDir = ImageUtil.getImagesDirectory();
+            JFileChooser fc = new JFileChooser(imagesDir);
             int res = fc.showOpenDialog(dialog);
             if (res == JFileChooser.APPROVE_OPTION) {
                 File chosen = fc.getSelectedFile();
-                txtImg.setText("images/" + chosen.getName());
+                if (imagesDir.isDirectory() && chosen.getParentFile() != null
+                        && chosen.getParentFile().getAbsoluteFile().equals(imagesDir.getAbsoluteFile())) {
+                    txtImg.setText("images/" + chosen.getName());
+                } else {
+                    txtImg.setText(chosen.getAbsolutePath());
+                }
             }
         });
         imgChooserPanel.add(txtImg, BorderLayout.CENTER);
