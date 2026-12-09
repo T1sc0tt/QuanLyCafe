@@ -3,11 +3,11 @@ package com.cafemanagement.view;
 import com.cafemanagement.dao.UserDAO;
 import com.cafemanagement.model.User;
 import com.cafemanagement.util.ImageUtil;
+import com.cafemanagement.util.UIStyleUtil;
 import com.cafemanagement.util.ValidationUtil;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
-import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 import java.util.List;
@@ -89,24 +89,19 @@ public class UsersPanel extends JPanel {
             public boolean isCellEditable(int r, int c) { return false; }
         };
         tblUsers = new JTable(tableModel);
-        tblUsers.setRowHeight(34);
-        tblUsers.setFont(new Font("Segoe UI", Font.PLAIN, 13));
-        tblUsers.getTableHeader().setFont(new Font("Segoe UI", Font.BOLD, 13));
-        tblUsers.getTableHeader().setBackground(new Color(245, 245, 247));
-        tblUsers.setBackground(Color.WHITE);
-        tblUsers.setShowGrid(true);
-        tblUsers.setGridColor(new Color(235, 235, 235));
-
-        DefaultTableCellRenderer centerRenderer = new DefaultTableCellRenderer();
-        centerRenderer.setHorizontalAlignment(JLabel.CENTER);
-        tblUsers.getColumnModel().getColumn(0).setCellRenderer(centerRenderer);
-        tblUsers.getColumnModel().getColumn(3).setCellRenderer(centerRenderer);
-        tblUsers.getColumnModel().getColumn(4).setCellRenderer(centerRenderer);
+        UIStyleUtil.styleTable(tblUsers, new int[]{0, 3, 4}, null, -1);
 
         JScrollPane scrollPane = new JScrollPane(tblUsers);
-        scrollPane.getViewport().setBackground(Color.WHITE);
-        scrollPane.setBorder(BorderFactory.createLineBorder(new Color(225, 225, 225)));
+        scrollPane.getViewport().setBackground(UIStyleUtil.bgMain());
+        scrollPane.setBorder(BorderFactory.createLineBorder(UIStyleUtil.borderSubtle()));
         add(scrollPane, BorderLayout.CENTER);
+    }
+
+    public void applyTheme() {
+        setBackground(UIStyleUtil.bgMain());
+        UIStyleUtil.applyContainerTheme(this);
+        UIStyleUtil.styleTable(tblUsers, new int[]{0, 3, 4}, null, -1);
+        repaint();
     }
 
     public void loadUsers() {

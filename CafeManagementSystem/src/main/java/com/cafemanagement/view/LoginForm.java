@@ -3,6 +3,7 @@ package com.cafemanagement.view;
 import com.cafemanagement.dao.UserDAO;
 import com.cafemanagement.model.User;
 import com.cafemanagement.util.ImageUtil;
+import com.cafemanagement.util.UIStyleUtil;
 import com.cafemanagement.util.ValidationUtil;
 
 import javax.swing.*;
@@ -25,6 +26,7 @@ public class LoginForm extends JFrame {
 
     public LoginForm() {
         setTitle("Login - Coffee Shop");
+        setIconImage(ImageUtil.getAppIcon());
         setSize(460, 520);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
@@ -35,7 +37,7 @@ public class LoginForm extends JFrame {
 
     private void initComponents() {
         JPanel rootPanel = new JPanel(new BorderLayout());
-        rootPanel.setBackground(Color.WHITE);
+        rootPanel.setBackground(UIStyleUtil.bgMain());
 
         // Header Panel màu nâu cà phê đậm sang trọng
         JPanel headerPanel = new JPanel(new BorderLayout());
@@ -56,9 +58,9 @@ public class LoginForm extends JFrame {
         headerPanel.add(lblSub, BorderLayout.SOUTH);
         rootPanel.add(headerPanel, BorderLayout.NORTH);
 
-        // Thân Form màu trắng tinh tế
+        // Thân Form thích ứng Sáng/Tối
         JPanel formPanel = new JPanel(new GridBagLayout());
-        formPanel.setBackground(Color.WHITE);
+        formPanel.setBackground(UIStyleUtil.bgMain());
         formPanel.setBorder(new EmptyBorder(30, 35, 25, 35));
 
         GridBagConstraints gbc = new GridBagConstraints();
@@ -70,34 +72,26 @@ public class LoginForm extends JFrame {
         gbc.gridx = 0; gbc.gridy = 0;
         JLabel lblEmail = new JLabel("Email đăng nhập (*):");
         lblEmail.setFont(new Font("Segoe UI", Font.BOLD, 13));
-        lblEmail.setForeground(new Color(40, 40, 40));
+        lblEmail.setForeground(UIStyleUtil.fgPrimary());
         formPanel.add(lblEmail, gbc);
 
         gbc.gridy = 1;
         txtEmail = new JTextField("admin@gmail.com");
         txtEmail.setPreferredSize(new Dimension(300, 38));
         txtEmail.setFont(new Font("Segoe UI", Font.PLAIN, 14));
-        txtEmail.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(new Color(200, 200, 200)),
-                BorderFactory.createEmptyBorder(5, 10, 5, 10)
-        ));
         formPanel.add(txtEmail, gbc);
 
         // Password Label & Field
         gbc.gridy = 2;
         JLabel lblPass = new JLabel("Mật khẩu (*):");
         lblPass.setFont(new Font("Segoe UI", Font.BOLD, 13));
-        lblPass.setForeground(new Color(40, 40, 40));
+        lblPass.setForeground(UIStyleUtil.fgPrimary());
         formPanel.add(lblPass, gbc);
 
         gbc.gridy = 3;
         txtPassword = new JPasswordField("admin123");
         txtPassword.setPreferredSize(new Dimension(300, 38));
         txtPassword.setFont(new Font("Segoe UI", Font.PLAIN, 14));
-        txtPassword.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(new Color(200, 200, 200)),
-                BorderFactory.createEmptyBorder(5, 10, 5, 10)
-        ));
         formPanel.add(txtPassword, gbc);
 
         // Status Label

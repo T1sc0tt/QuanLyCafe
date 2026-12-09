@@ -76,6 +76,13 @@ public class ImageUtil {
         return getImage(iconName, size, size);
     }
 
+    /**
+     * Tải biểu tượng ứng dụng (Window / Taskbar icon) từ cafe_logo.png
+     */
+    public static Image getAppIcon() {
+        return getImage("cafe_logo.png", 64, 64).getImage();
+    }
+
     private static String stripImagesPrefix(String path) {
         String p = path;
         while (p.startsWith("/")) {

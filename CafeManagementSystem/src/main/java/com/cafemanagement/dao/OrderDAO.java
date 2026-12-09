@@ -6,7 +6,9 @@ import com.cafemanagement.util.DBConnection;
 
 import java.sql.*;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 public class OrderDAO {
 
@@ -378,6 +380,42 @@ public class OrderDAO {
             e.printStackTrace();
         }
         return 0;
+    }
+
+    /**
+     * Thống kê doanh thu (Completed) gom theo từng ngày trong khoảng thời gian để vẽ biểu đồ
+     */
+    public Map<String, Double> getDailyRevenue(java.sql.Date fromDate, java.sql.Date toDate) {
+        Map<String, Double> result = new LinkedHashMap<>();
+        StringBuilder sql = new StringBuilder(
+                "SELECT DATE_FORMAT(order_date, '%d/%m') AS day_label, DATE(order_date) AS raw_day, " +
+                "COALESCE(SUM(total), 0) AS daily_total " +
+                "FROM orders WHERE status = 'Completed' ");
+        List<java.sql.Date> params = new ArrayList<>();
+        if (fromDate != null) {
+            sql.append("AND DATE(order_date) >= ? ");
+            params.add(fromDate);
+        }
+        if (toDate != null) {
+            sql.append("AND DATE(order_date) <= ? ");
+            params.add(toDate);
+        }
+        sql.append("GROUP BY raw_day, day_label ORDER BY raw_day ASC LIMIT 12");
+
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql.toString())) {
+            for (int i = 0; i < params.size(); i++) {
+                stmt.setDate(i + 1, params.get(i));
+            }
+            try (ResultSet rs = stmt.executeQuery()) {
+                while (rs.next()) {
+                    result.put(rs.getString("day_label"), rs.getDouble("daily_total"));
+                }
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return result;
     }
 
     public List<Order> getRecentOrders(int limit) {

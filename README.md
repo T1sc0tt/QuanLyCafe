@@ -1,34 +1,46 @@
 # ☕ Hệ Thống Quản Lý Quán Cà Phê (Cafe Management System)
 
 ![Java](https://img.shields.io/badge/Java-17%2B-ED8B00?style=flat-square&logo=openjdk&logoColor=white)
-![Swing](https://img.shields.io/badge/GUI-Java%20Swing%20%2B%20FlatLaf%203.4.1-4A2C11?style=flat-square)
+![GUI](https://img.shields.io/badge/GUI-Java%20Swing%20%2B%20FlatLaf%203.4.1-4A2C11?style=flat-square)
+![Theme](https://img.shields.io/badge/Theme-Light%20%26%20Dark%20Mode-321C09?style=flat-square)
 ![MySQL](https://img.shields.io/badge/Database-MySQL%20%2F%20MariaDB-4479A1?style=flat-square&logo=mysql&logoColor=white)
 ![Maven](https://img.shields.io/badge/Build-Apache%20Maven-C71A36?style=flat-square&logo=apachemaven&logoColor=white)
 
-Ứng dụng desktop quản lý quán cà phê được xây dựng bằng **Java Swing**, giao diện hiện đại với thư viện **FlatLaf**, kết nối cơ sở dữ liệu **MySQL (JDBC)** theo kiến trúc **MVC + DAO** gọn gàng, dễ bảo trì và mở rộng.
+Ứng dụng desktop quản lý quán cà phê viết bằng **Java Swing**, thiết kế theo mô hình **MVC + DAO**, sử dụng **FlatLaf 3.4.1** hỗ trợ **Chế độ Sáng / Tối**, kết nối **MySQL (JDBC)** an toàn đa luồng và tích hợp đầy đủ nghiệp vụ bán hàng POS, thống kê biểu đồ, xuất báo cáo Excel (CSV) và quản trị hệ thống.
 
 ---
 
-## ✨ Tính năng chính
+## 🌟 Điểm nổi bật về Giao diện & Kỹ thuật
+
+- **Giao diện hiện đại & Chế độ Sáng / Tối (`FlatLightLaf` / `FlatDarkLaf`):** Toàn bộ nút bấm, ô nhập liệu, bảng và thanh cuộn được bo tròn đồng bộ (`UIStyleUtil`); chuyển đổi trực tiếp giữa **Chế độ Sáng** và **Chế độ Tối** theo thời gian thực ngay trên Sidebar.
+- **Đồng hồ thời gian thực chạy ngầm (`Thread`):** Luồng nền `RealtimeClock-Thread` cập nhật liên tục `HH:mm:ss - dd/MM/yyyy` ngay dưới logo thương hiệu trên mọi màn hình và tự động giải phóng tài nguyên khi đăng xuất/đóng cửa sổ.
+- **Biểu đồ cột doanh thu (`Graphics2D`):** Vẽ trực tiếp bằng Java 2D với cột gradient màu cà phê, lưới ngang nét đứt, tự động thích ứng theo kỳ thống kê và chế độ Sáng/Tối.
+- **Thẻ trạng thái màu (Status Badge Pill) & Zebra Table:** Toàn bộ bảng `JTable` có dòng xen kẽ nhẹ, bỏ đường kẻ dọc, căn phải cột tiền tệ, kèm thẻ pill màu ngữ nghĩa (`Completed`, `Processing`, `Pending`, `Cancelled`).
+- **Chế độ xem Thực đơn kép (`Dạng Bảng` / `Dạng Thẻ Grid`):** Cho phép chuyển nhanh sang lưới thẻ món có hình ảnh trực quan, đồng bộ chọn món với khung xem trước và các thao tác Sửa/Xóa.
+- **An toàn đa luồng & Giao dịch CSDL (Transaction):** `DBConnection` cấp kết nối độc lập theo từng truy vấn (tránh xung đột giữa `SwingWorker` và EDT); lưu đơn hàng sử dụng **Transaction + Rollback** và ràng buộc `ON DELETE RESTRICT` bảo toàn hóa đơn lịch sử.
+
+---
+
+## ✨ Tính năng chi tiết theo phân hệ
 
 | Phân hệ | Mô tả chức năng |
 | :--- | :--- |
-| **🔐 Đăng nhập & Phân quyền** | Xác thực người dùng qua Email/Mật khẩu; hỗ trợ 2 vai trò **`ADMIN`** (toàn quyền hệ thống) và **`USER`** (nhân viên bán hàng). |
-| **📊 Dashboard (Tổng quan)** | Thống kê nhanh tổng doanh thu, tổng số đơn hàng, khách hàng, thực đơn và danh sách đơn hàng gần nhất (tải dữ liệu bất đồng bộ qua `SwingWorker`). |
-| **🍵 Quản lý Thực đơn (Menu)** | Thêm, sửa, xóa món ăn/đồ uống; lọc theo danh mục; tìm kiếm theo tên; xem trước hình ảnh món và chọn ảnh từ thư mục `images/`. |
-| **👥 Quản lý Khách hàng** | Lưu trữ và tra cứu thông tin khách hàng, theo dõi số đơn đã đặt; tích hợp kiểm tra định dạng Email và SĐT 10 chữ số. |
-| **🧾 Quản lý Đơn hàng & In hóa đơn** | Tạo đơn hàng mới theo giỏ hàng nhiều món, tự động tính thành tiền, lọc và cập nhật trạng thái đơn (`Pending`, `Processing`, `Completed`, `Cancelled`), xem chi tiết và in hóa đơn. |
-| **🛡️ Quản lý Tài khoản (Admin)** | Quản trị danh sách nhân viên, cấp mới, chỉnh sửa thông tin và phân quyền `ADMIN` / `USER` (chỉ hiển thị với tài khoản Admin). |
+| **🔐 Đăng nhập, Phân quyền & Đổi mật khẩu** | Xác thực qua Email/Mật khẩu (`UserDAO.authenticate`) phân biệt rõ **lỗi kết nối MySQL** với **sai tài khoản**; phân quyền **`ADMIN`** và **`USER`**; hỗ trợ **Đổi mật khẩu cá nhân** trực tiếp từ Sidebar; đồng bộ biểu tượng ứng dụng `cafe_logo.png` trên cửa sổ & Taskbar. |
+| **📊 Dashboard, Biểu đồ & Xuất CSV** | 4 thẻ chỉ số nổi khối có hiệu ứng hover; lọc thống kê theo kỳ (**Tất cả / Hôm nay / 7 ngày gần đây / Tháng này / Năm nay**); **biểu đồ cột doanh thu theo ngày**; tải dữ liệu bất đồng bộ (`SwingWorker`) và **xuất báo cáo CSV (UTF-8 BOM)** mở chuẩn tiếng Việt trong Excel. |
+| **🍵 Thực đơn (Menu) & Quản lý Danh mục** | Thêm, sửa, xóa món và **Quản lý Danh mục (CRUD)** ngay trong giao diện; chuyển đổi **Dạng Bảng / Dạng Thẻ (Grid)**; lọc theo danh mục, tìm nhanh bằng phím `Enter`, xem trước và chọn ảnh từ `images/`; chặn xóa món đã phát sinh trong hóa đơn cũ. |
+| **👥 Quản lý Khách hàng** | Thêm, sửa, xóa, tìm kiếm khách hàng theo tên, SĐT, Email; theo dõi số đơn tích lũy; kiểm tra định dạng Email (`@`) và SĐT đúng 10 chữ số. |
+| **🧾 Đơn hàng (POS), Lọc đơn & In hóa đơn** | Giỏ hàng POS tự động **cộng dồn món trùng**, nút **Xóa món**, lưu đơn theo **Transaction + Rollback**; lọc đơn theo trạng thái, mã đơn/tên khách hàng và **khoảng ngày (Từ ngày – Đến ngày)**; cập nhật trạng thái và xem/in hóa đơn có đầy đủ ngày giờ. |
+| **🛡️ Quản lý Tài khoản (Admin)** | Quản trị danh sách tài khoản, thêm/sửa/xóa và phân quyền `ADMIN` / `USER`; bảo vệ chống xóa tài khoản quản trị gốc và tài khoản đang đăng nhập. |
 
 ---
 
 ## 🛠️ Công nghệ sử dụng
 
-- **Ngôn ngữ:** Java 17+
-- **Giao diện (UI):** Java Swing + [FlatLaf 3.4.1](https://www.formdev.com/flatlaf/) (`FlatLightLaf`)
+- **Ngôn ngữ:** Java 17+ (`--release 17`)
+- **Giao diện (GUI):** Java Swing + [FlatLaf 3.4.1](https://www.formdev.com/flatlaf/) (`FlatLightLaf` & `FlatDarkLaf`) + Java 2D (`Graphics2D`)
 - **Cơ sở dữ liệu:** MySQL 5.7+ / 8.0+ hoặc MariaDB (XAMPP / phpMyAdmin / MySQL Workbench)
 - **Kết nối CSDL:** MySQL Connector/J `8.3.0` (JDBC)
-- **Quản lý thư viện & Build:** Apache Maven (tương thích hoàn toàn với Apache NetBeans)
+- **Build & Quản lý thư viện:** Apache Maven (tương thích Apache NetBeans, VS Code, IntelliJ IDEA)
 
 ---
 
@@ -36,33 +48,35 @@
 
 ```text
 QuanLyCafe/
+├── .gitignore                              # Loại trừ thư mục build (target/, *.class, IDE files)
 ├── BaoCaoKLTN .docx                        # Tài liệu báo cáo dự án
-├── README.md                               # Tài liệu hướng dẫn dự án
+├── README.md                               # Tài liệu hướng dẫn chính
 └── CafeManagementSystem/
-    ├── pom.xml                             # Cấu hình Maven, dependencies & đóng gói tài nguyên
+    ├── pom.xml                             # Cấu hình Maven, dependencies & đóng gói thư mục images/
     ├── nbactions.xml                       # Cấu hình Run cho Apache NetBeans
+    ├── README.md                           # Hướng dẫn chạy nhanh
     ├── database/
-    │   └── cafe_db.sql                     # Script tạo CSDL, 6 bảng & dữ liệu mẫu
-    ├── images/                             # Toàn bộ icon giao diện và hình ảnh món ăn
+    │   └── cafe_db.sql                     # Script tạo CSDL, 6 bảng, ràng buộc khóa ngoại & dữ liệu mẫu
+    ├── images/                             # Toàn bộ icon giao diện và hình ảnh món ăn (nguồn ảnh duy nhất)
     └── src/main/java/com/cafemanagement/
-        ├── dao/                            # Tầng truy vấn CSDL (UserDAO, ProductDAO, OrderDAO, ...)
-        ├── model/                          # Các lớp thực thể (User, Product, Category, Customer, Order, OrderDetail)
-        ├── util/                           # Tiện ích (DBConnection, ImageUtil, ValidationUtil, FormatUtil)
-        └── view/                           # Giao diện Swing (MainApp, LoginForm, DashboardForm & các Panel)
+        ├── dao/                            # Tầng truy vấn CSDL (CategoryDAO, CustomerDAO, OrderDAO, ProductDAO, UserDAO)
+        ├── model/                          # Các lớp thực thể (Category, Customer, Order, OrderDetail, Product, User)
+        ├── util/                           # DBConnection, ImageUtil, UIStyleUtil, FormatUtil, ValidationUtil
+        └── view/                           # MainApp, LoginForm, DashboardForm, DashboardPanel, MenuPanel, CustomersPanel, OrdersPanel, UsersPanel
 ```
 
 ---
 
 ## 🗄️ Thiết kế Cơ sở dữ liệu (`cafe_db`)
 
-Script [`CafeManagementSystem/database/cafe_db.sql`](CafeManagementSystem/database/cafe_db.sql) khởi tạo cơ sở dữ liệu `cafe_db` (UTF-8 `utf8mb4_unicode_ci`) gồm **6 bảng** có đầy đủ khóa chính, khóa ngoại và dữ liệu mẫu:
+Script [`CafeManagementSystem/database/cafe_db.sql`](CafeManagementSystem/database/cafe_db.sql) khởi tạo cơ sở dữ liệu `cafe_db` (`utf8mb4_unicode_ci`) gồm **6 bảng** với đầy đủ khóa chính, khóa ngoại và dữ liệu mẫu:
 
-1. `users` — Tài khoản quản trị viên và nhân viên (`role`: `ADMIN` / `USER`).
-2. `categories` — Danh mục đồ uống và bánh ngọt.
-3. `products` — Danh sách món ăn/đồ uống, giá bán và đường dẫn ảnh (`image_path`).
-4. `customers` — Hồ sơ khách hàng và số lượng đơn hàng.
-5. `orders` — Thông tin đơn hàng, tổng tiền, trạng thái và thời gian đặt.
-6. `order_details` — Chi tiết từng món, số lượng, đơn giá và thành tiền trong mỗi đơn hàng.
+1. `users` — Tài khoản quản trị viên và nhân viên (`role`: `ADMIN` / `USER`, `email` duy nhất).
+2. `categories` — Danh mục đồ uống và bánh ngọt (`name` duy nhất).
+3. `products` — Danh sách món ăn/đồ uống, đơn giá và đường dẫn ảnh (`image_path`).
+4. `customers` — Hồ sơ khách hàng và số đơn hàng tích lũy (`orders_count`).
+5. `orders` — Thông tin đơn hàng, tổng tiền, trạng thái (`Pending`, `Processing`, `Completed`, `Cancelled`) và thời gian đặt.
+6. `order_details` — Chi tiết từng món trong hóa đơn; khóa ngoại `fk_od_prod` đặt **`ON DELETE RESTRICT`** giúp bảo vệ dữ liệu hóa đơn lịch sử không bị mất khi có thao tác xóa sản phẩm.
 
 ---
 
@@ -70,9 +84,9 @@ Script [`CafeManagementSystem/database/cafe_db.sql`](CafeManagementSystem/databa
 
 ### 1. Yêu cầu môi trường
 
-- **JDK 17** trở lên (kiểm tra bằng `java -version`).
-- **MySQL Server** hoặc **XAMPP** (để chạy MySQL và phpMyAdmin).
-- **Apache NetBeans** (khuyến nghị) hoặc **Apache Maven** / IDE hỗ trợ Java (VS Code, IntelliJ IDEA).
+- **JDK 17** trở lên (`java -version`).
+- **MySQL Server** hoặc **XAMPP** (khởi động MySQL ở cổng mặc định `3306`).
+- **Apache NetBeans** (khuyến nghị), **VS Code / Antigravity IDE** (cài Extension Pack for Java), hoặc **Apache Maven**.
 
 ### 2. Tải mã nguồn
 
@@ -83,10 +97,10 @@ cd QuanLyCafe
 
 ### 3. Khởi tạo cơ sở dữ liệu MySQL
 
-1. Khởi động **MySQL** (qua **XAMPP Control Panel** hoặc dịch vụ MySQL trên máy).
+1. Khởi động **MySQL** (qua **XAMPP Control Panel** hoặc Windows Services).
 2. Import file [`CafeManagementSystem/database/cafe_db.sql`](CafeManagementSystem/database/cafe_db.sql) bằng **1 trong 3 cách**:
-   - **phpMyAdmin (XAMPP):** Truy cập `http://localhost/phpmyadmin` → chọn tab **Import** → chọn file `cafe_db.sql` → bấm **Import / Go**.
-   - **MySQL Workbench:** Vào **File → Open SQL Script...** → chọn `cafe_db.sql` → bấm **Execute** (biểu tượng tia sét).
+   - **phpMyAdmin (XAMPP):** Mở `http://localhost/phpmyadmin` → tab **Import** → chọn `cafe_db.sql` → bấm **Import / Go**.
+   - **MySQL Workbench:** **File → Open SQL Script...** → chọn `cafe_db.sql` → bấm **Execute**.
    - **Dòng lệnh:**
      ```bash
      mysql -u root -p < CafeManagementSystem/database/cafe_db.sql
@@ -94,7 +108,7 @@ cd QuanLyCafe
 
 ### 4. Kiểm tra cấu hình kết nối MySQL
 
-Mở file [`DBConnection.java`](CafeManagementSystem/src/main/java/com/cafemanagement/util/DBConnection.java) và đối chiếu với thông số MySQL trên máy của bạn:
+Mở [`DBConnection.java`](CafeManagementSystem/src/main/java/com/cafemanagement/util/DBConnection.java) và đối chiếu thông số với máy của bạn:
 
 ```java
 private static final String HOST = "localhost";
@@ -106,41 +120,37 @@ private static final String PASS = ""; // Mặc định XAMPP để trống; đi
 
 ### 5. Chạy chương trình
 
-#### Cách 1: Chạy bằng Apache NetBeans (Khuyến nghị)
-1. Mở **Apache NetBeans** → **File → Open Project...** → chọn thư mục `CafeManagementSystem`.
-2. Chuột phải vào dự án → chọn **Clean and Build** (để Maven tải `mysql-connector-j`, `flatlaf` và đóng gói thư mục `images/`).
-3. Bấm **Run** (`F6`) để khởi chạy lớp chính `com.cafemanagement.view.MainApp`.
+#### Cách 1: Apache NetBeans (Khuyến nghị)
+1. Mở **Apache NetBeans** → **File → Open Project...** → chọn đúng thư mục `CafeManagementSystem`.
+2. Chuột phải vào dự án → **Clean and Build** để Maven tải `mysql-connector-j`, `flatlaf` và đóng gói thư mục `images/`.
+3. Bấm **Run (`F6`)** để khởi chạy `com.cafemanagement.view.MainApp`.
 
-#### Cách 2: Chạy bằng Maven CLI
+#### Cách 2: VS Code / Antigravity IDE
+1. Chọn **File → Open Folder...** và mở đúng thư mục `CafeManagementSystem` (thư mục chứa `pom.xml`) để Java Language Server tự nhận Maven classpath.
+2. Mở [`MainApp.java`](CafeManagementSystem/src/main/java/com/cafemanagement/view/MainApp.java) và bấm **Run (▶)**.
+
+#### Cách 3: Maven CLI
 ```bash
 cd CafeManagementSystem
 mvn clean compile exec:java
-```
-
-#### Cách 3: Chạy trực tiếp bằng JDK (khi đã có thư viện trong `~/.m2/repository`)
-Trên Windows PowerShell (tại thư mục `CafeManagementSystem`):
-```powershell
-$cp = "target\classes;$env:USERPROFILE\.m2\repository\com\mysql\mysql-connector-j\8.3.0\mysql-connector-j-8.3.0.jar;$env:USERPROFILE\.m2\repository\com\formdev\flatlaf\3.4.1\flatlaf-3.4.1.jar"
-java -cp $cp com.cafemanagement.view.MainApp
 ```
 
 ---
 
 ## 🔑 Tài khoản đăng nhập mẫu
 
-Dữ liệu mẫu trong `cafe_db.sql` cung cấp sẵn các tài khoản sau để trải nghiệm ngay:
-
-| Vai trò | Email đăng nhập | Mật khẩu | Ghi chú |
+| Vai trò | Email đăng nhập | Mật khẩu | Quyền hạn |
 | :--- | :--- | :--- | :--- |
-| **ADMIN** | `admin@gmail.com` | `admin123` | Toàn quyền (được điền sẵn ở màn hình Login) |
+| **ADMIN** | `admin@gmail.com` | `admin123` | Toàn quyền (điền sẵn ở màn hình đăng nhập) |
 | **ADMIN** | `duyanh@gmail.com` | `12345` | Toàn quyền quản trị |
-| **USER** | `truonganh@gmail.com` | `1234` | Nhân viên (ẩn mục quản lý tài khoản Users) |
+| **USER** | `truonganh@gmail.com` | `1234` | Nhân viên bán hàng (ẩn mục Quản lý tài khoản & Quản lý Menu/Danh mục) |
 
 ---
 
 ## 🔧 Khắc phục lỗi thường gặp
 
-- **`Communications link failure`:** Chưa khởi động MySQL Server hoặc cổng MySQL khác `3306` → kiểm tra lại XAMPP/MySQL và hằng số `PORT` trong `DBConnection.java`.
-- **`Access denied for user 'root'@'localhost'`:** Sai tên đăng nhập hoặc mật khẩu MySQL → cập nhật lại `USER` và `PASS` trong `DBConnection.java`.
-- **`Unknown database 'cafe_db'`:** Chưa import file `CafeManagementSystem/database/cafe_db.sql` vào MySQL.
-- **Không thấy ảnh mới thêm vào thư mục `images/`:** Chạy **Clean and Build** trong NetBeans (hoặc `mvn process-resources`) để Maven đồng bộ thư mục `images/` vào `target/classes/images/`.
+- **`Communications link failure`:** Chưa bật MySQL hoặc cổng khác `3306` → kiểm tra XAMPP/MySQL và hằng số `PORT` trong `DBConnection.java`.
+- **`Access denied for user 'root'@'localhost'`:** Sai `USER` hoặc `PASS` trong `DBConnection.java`.
+- **`Unknown database 'cafe_db'`:** Chưa import file `CafeManagementSystem/database/cafe_db.sql`.
+- **`MainApp.java isn't on the classpath` (trong VS Code / Antigravity IDE):** Do đang mở thư mục cha thay vì mở trực tiếp thư mục `CafeManagementSystem` chứa `pom.xml` → dùng **File → Open Folder...** mở đúng `CafeManagementSystem` và chạy lệnh `Java: Clean Java Language Server Workspace` nếu cần.
+- **Không thấy ảnh mới thêm vào `images/`:** Chạy **Clean and Build** (hoặc `mvn process-resources`) để Maven đồng bộ thư mục `images/` vào classpath.

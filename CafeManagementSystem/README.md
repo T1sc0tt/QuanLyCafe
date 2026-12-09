@@ -1,14 +1,14 @@
-# ☕ Cafe Management System (Java Swing + MySQL)
+# ☕ Cafe Management System (Java Swing + FlatLaf + MySQL)
 
-Đây là thư mục mã nguồn Maven của **Hệ thống Quản lý Quán Cà Phê**.
+Thư mục dự án Maven của **Hệ thống Quản lý Quán Cà Phê** — hỗ trợ giao diện Sáng/Tối (`FlatLaf 3.4.1`), đồng hồ thời gian thực (`Thread`), biểu đồ cột doanh thu (`Graphics2D`), xuất báo cáo CSV (Excel), quản lý danh mục/thực đơn dạng bảng & dạng thẻ (Grid), giỏ hàng POS giao dịch an toàn (Transaction) và phân quyền `ADMIN` / `USER`.
 
-👉 Xem tài liệu mô tả chi tiết, cấu trúc cơ sở dữ liệu và hướng dẫn cài đặt đầy đủ tại tệp **[README.md](../README.md)** ở thư mục gốc dự án.
+👉 Xem tài liệu mô tả chi tiết, cấu trúc CSDL và xử lý lỗi tại **[README.md](../README.md)** ở thư mục gốc.
 
 ## Chạy nhanh
 
-1. Khởi động **MySQL** (XAMPP hoặc MySQL Server) và import tệp [`database/cafe_db.sql`](database/cafe_db.sql).
-2. Kiểm tra thông số `HOST`, `PORT`, `USER`, `PASS` trong [`DBConnection.java`](src/main/java/com/cafemanagement/util/DBConnection.java).
-3. Mở thư mục này bằng **Apache NetBeans** → **Clean and Build** → **Run (`F6`)**, hoặc chạy bằng Maven:
+1. Khởi động **MySQL** (XAMPP / MySQL Server) và import [`database/cafe_db.sql`](database/cafe_db.sql).
+2. Kiểm tra `HOST`, `PORT`, `USER`, `PASS` trong [`DBConnection.java`](src/main/java/com/cafemanagement/util/DBConnection.java).
+3. Mở trực tiếp thư mục `CafeManagementSystem` này bằng **Apache NetBeans** (**Clean and Build** → **Run `F6`**), **VS Code / Antigravity IDE** (mở `MainApp.java` → bấm **Run**), hoặc chạy bằng Maven CLI:
    ```bash
    mvn clean compile exec:java
    ```

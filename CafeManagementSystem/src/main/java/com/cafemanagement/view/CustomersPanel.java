@@ -3,11 +3,11 @@ package com.cafemanagement.view;
 import com.cafemanagement.dao.CustomerDAO;
 import com.cafemanagement.model.Customer;
 import com.cafemanagement.util.ImageUtil;
+import com.cafemanagement.util.UIStyleUtil;
 import com.cafemanagement.util.ValidationUtil;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
-import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 import java.util.List;
@@ -120,25 +120,20 @@ public class CustomersPanel extends JPanel {
             public boolean isCellEditable(int r, int c) { return false; }
         };
         tblCustomers = new JTable(tableModel);
-        tblCustomers.setRowHeight(34);
-        tblCustomers.setFont(new Font("Segoe UI", Font.PLAIN, 13));
-        tblCustomers.getTableHeader().setFont(new Font("Segoe UI", Font.BOLD, 13));
-        tblCustomers.getTableHeader().setBackground(new Color(245, 245, 247));
-        tblCustomers.setBackground(Color.WHITE);
-        tblCustomers.setShowGrid(true);
-        tblCustomers.setGridColor(new Color(235, 235, 235));
-
-        DefaultTableCellRenderer centerRenderer = new DefaultTableCellRenderer();
-        centerRenderer.setHorizontalAlignment(JLabel.CENTER);
-        tblCustomers.getColumnModel().getColumn(0).setCellRenderer(centerRenderer);
-        tblCustomers.getColumnModel().getColumn(2).setCellRenderer(centerRenderer);
-        tblCustomers.getColumnModel().getColumn(5).setCellRenderer(centerRenderer);
+        UIStyleUtil.styleTable(tblCustomers, new int[]{0, 2, 5}, null, -1);
 
         JScrollPane scrollPane = new JScrollPane(tblCustomers);
-        scrollPane.getViewport().setBackground(Color.WHITE);
-        scrollPane.setBorder(BorderFactory.createLineBorder(new Color(225, 225, 225)));
+        scrollPane.getViewport().setBackground(UIStyleUtil.bgMain());
+        scrollPane.setBorder(BorderFactory.createLineBorder(UIStyleUtil.borderSubtle()));
         centerPanel.add(scrollPane, BorderLayout.CENTER);
         add(centerPanel, BorderLayout.CENTER);
+    }
+
+    public void applyTheme() {
+        setBackground(UIStyleUtil.bgMain());
+        UIStyleUtil.applyContainerTheme(this);
+        UIStyleUtil.styleTable(tblCustomers, new int[]{0, 2, 5}, null, -1);
+        repaint();
     }
 
     public void loadCustomers() {

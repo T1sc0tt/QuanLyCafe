@@ -7,14 +7,17 @@ import com.cafemanagement.model.Product;
 import com.cafemanagement.model.User;
 import com.cafemanagement.util.FormatUtil;
 import com.cafemanagement.util.ImageUtil;
+import com.cafemanagement.util.UIStyleUtil;
 import com.cafemanagement.util.ValidationUtil;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
-import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.io.File;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -35,6 +38,14 @@ public class MenuPanel extends JPanel {
     private List<Product> currentProducts;
     private List<Category> categoryList;
     private boolean isLoadingCategories = false;
+    private CardLayout viewSwitchLayout;
+    private JPanel viewSwitchPanel;
+    private JPanel cardsGridPanel;
+    private JPanel previewPanel;
+    private JButton btnViewMode;
+    private boolean isCardView = false;
+    private int selectedCardIndex = -1;
+    private final List<JPanel> renderedProductCards = new ArrayList<>();
 
     public static final Color BROWN_PRIMARY = new Color(74, 44, 17);
 
@@ -140,7 +151,7 @@ public class MenuPanel extends JPanel {
         filterBar.add(btnSearch);
 
         JButton btnReset = new JButton("Tất cả");
-        btnReset.setBackground(new Color(240, 240, 240));
+        btnReset.setBackground(UIStyleUtil.bgNeutralButton());
         btnReset.addActionListener(e -> {
             txtSearch.setText("");
             isLoadingCategories = true;
@@ -152,11 +163,20 @@ public class MenuPanel extends JPanel {
         });
         filterBar.add(btnReset);
 
+        btnViewMode = new JButton("Dạng Thẻ (Grid)", ImageUtil.getButtonIcon("icon_menu.png", 14));
+        btnViewMode.setBackground(new Color(98, 59, 25));
+        btnViewMode.setForeground(Color.WHITE);
+        btnViewMode.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        btnViewMode.setFocusPainted(false);
+        btnViewMode.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        btnViewMode.addActionListener(e -> toggleViewMode());
+        filterBar.add(btnViewMode);
+
         centerPanel.add(filterBar, BorderLayout.NORTH);
 
-        // Split view: Table (Left/Center) and Image Preview Card (Right)
+        // Split view: Table/Card Grid (Left/Center) and Image Preview Card (Right)
         JPanel contentGrid = new JPanel(new BorderLayout(15, 0));
-        contentGrid.setBackground(Color.WHITE);
+        contentGrid.setBackground(UIStyleUtil.bgMain());
 
         String[] cols = {"Mã ID", "Loại", "Tên Món / Đồ Uống", "Đơn Giá", "Mô Tả"};
         tableModel = new DefaultTableModel(cols, 0) {
@@ -164,51 +184,61 @@ public class MenuPanel extends JPanel {
             public boolean isCellEditable(int row, int col) { return false; }
         };
         tblProducts = new JTable(tableModel);
-        tblProducts.setRowHeight(34);
-        tblProducts.setFont(new Font("Segoe UI", Font.PLAIN, 13));
-        tblProducts.getTableHeader().setFont(new Font("Segoe UI", Font.BOLD, 13));
-        tblProducts.getTableHeader().setBackground(new Color(245, 245, 247));
-        tblProducts.setBackground(Color.WHITE);
-        tblProducts.setShowGrid(true);
-        tblProducts.setGridColor(new Color(235, 235, 235));
+        UIStyleUtil.styleTable(tblProducts, new int[]{0}, new int[]{3}, -1);
 
-        DefaultTableCellRenderer centerRenderer = new DefaultTableCellRenderer();
-        centerRenderer.setHorizontalAlignment(JLabel.CENTER);
-        tblProducts.getColumnModel().getColumn(0).setCellRenderer(centerRenderer);
+        JScrollPane tableScroll = new JScrollPane(tblProducts);
+        tableScroll.getViewport().setBackground(UIStyleUtil.bgMain());
+        tableScroll.setBorder(BorderFactory.createLineBorder(UIStyleUtil.borderSubtle()));
 
-        JScrollPane scrollPane = new JScrollPane(tblProducts);
-        scrollPane.getViewport().setBackground(Color.WHITE);
-        scrollPane.setBorder(BorderFactory.createLineBorder(new Color(225, 225, 225)));
-        contentGrid.add(scrollPane, BorderLayout.CENTER);
+        // Chế độ Lưới thẻ món (Menu Card Grid)
+        cardsGridPanel = new JPanel(new GridLayout(0, 3, 14, 14));
+        cardsGridPanel.setBackground(UIStyleUtil.bgMain());
+        cardsGridPanel.setBorder(new EmptyBorder(12, 12, 12, 12));
+
+        JPanel cardsWrapper = new JPanel(new BorderLayout());
+        cardsWrapper.setBackground(UIStyleUtil.bgMain());
+        cardsWrapper.add(cardsGridPanel, BorderLayout.NORTH);
+
+        JScrollPane cardsScroll = new JScrollPane(cardsWrapper);
+        cardsScroll.getViewport().setBackground(UIStyleUtil.bgMain());
+        cardsScroll.setBorder(BorderFactory.createLineBorder(UIStyleUtil.borderSubtle()));
+        cardsScroll.getVerticalScrollBar().setUnitIncrement(18);
+
+        viewSwitchLayout = new CardLayout();
+        viewSwitchPanel = new JPanel(viewSwitchLayout);
+        viewSwitchPanel.setBackground(UIStyleUtil.bgMain());
+        viewSwitchPanel.add(tableScroll, "table");
+        viewSwitchPanel.add(cardsScroll, "cards");
+        contentGrid.add(viewSwitchPanel, BorderLayout.CENTER);
 
         // Sidebar xem trước hình ảnh món ăn
-        JPanel previewPanel = new JPanel(new BorderLayout(0, 10));
+        previewPanel = new JPanel(new BorderLayout(0, 10));
         previewPanel.setPreferredSize(new Dimension(240, 400));
-        previewPanel.setBackground(Color.WHITE);
+        previewPanel.setBackground(UIStyleUtil.bgCard());
         previewPanel.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(new Color(225, 225, 225)),
+                BorderFactory.createLineBorder(UIStyleUtil.borderSubtle()),
                 BorderFactory.createEmptyBorder(15, 15, 15, 15)
         ));
 
         JLabel lblPreviewTitle = new JLabel("HÌNH ẢNH MÓN", SwingConstants.CENTER);
         lblPreviewTitle.setFont(new Font("Segoe UI", Font.BOLD, 13));
-        lblPreviewTitle.setForeground(new Color(90, 90, 90));
+        lblPreviewTitle.setForeground(UIStyleUtil.fgSecondary());
         previewPanel.add(lblPreviewTitle, BorderLayout.NORTH);
 
         lblImagePreview = new JLabel(ImageUtil.getImage("default_dish.png", 180, 180), SwingConstants.CENTER);
         lblImagePreview.setPreferredSize(new Dimension(190, 190));
-        lblImagePreview.setBorder(BorderFactory.createLineBorder(new Color(230, 230, 230)));
+        lblImagePreview.setBorder(BorderFactory.createLineBorder(UIStyleUtil.borderSubtle()));
         previewPanel.add(lblImagePreview, BorderLayout.CENTER);
 
         JPanel previewInfo = new JPanel(new GridLayout(2, 1, 0, 4));
-        previewInfo.setBackground(Color.WHITE);
+        previewInfo.setOpaque(false);
         lblPreviewName = new JLabel("Chọn một món để xem", SwingConstants.CENTER);
         lblPreviewName.setFont(new Font("Segoe UI", Font.BOLD, 14));
-        lblPreviewName.setForeground(BROWN_PRIMARY);
+        lblPreviewName.setForeground(UIStyleUtil.fgTitleAccent());
 
         lblPreviewPrice = new JLabel(" ", SwingConstants.CENTER);
         lblPreviewPrice.setFont(new Font("Segoe UI", Font.BOLD, 13));
-        lblPreviewPrice.setForeground(new Color(46, 125, 50));
+        lblPreviewPrice.setForeground(UIStyleUtil.fgPriceAccent());
 
         previewInfo.add(lblPreviewName);
         previewInfo.add(lblPreviewPrice);
@@ -222,16 +252,145 @@ public class MenuPanel extends JPanel {
         tblProducts.getSelectionModel().addListSelectionListener(e -> {
             int selected = tblProducts.getSelectedRow();
             if (selected >= 0 && currentProducts != null && selected < currentProducts.size()) {
-                Product p = currentProducts.get(selected);
-                lblPreviewName.setText(p.getName());
-                lblPreviewPrice.setText(FormatUtil.formatCurrency(p.getPrice()));
-                String imgPath = p.getImagePath();
-                if (imgPath == null || imgPath.trim().isEmpty()) {
-                    imgPath = "default_dish.png";
-                }
-                lblImagePreview.setIcon(ImageUtil.getImage(imgPath, 180, 180));
+                selectedCardIndex = selected;
+                updatePreview(currentProducts.get(selected));
+                highlightSelectedCard();
             }
         });
+    }
+
+    private void toggleViewMode() {
+        isCardView = !isCardView;
+        if (isCardView) {
+            btnViewMode.setText("Dạng Bảng");
+            renderCards(currentProducts);
+            viewSwitchLayout.show(viewSwitchPanel, "cards");
+        } else {
+            btnViewMode.setText("Dạng Thẻ (Grid)");
+            viewSwitchLayout.show(viewSwitchPanel, "table");
+        }
+    }
+
+    private void updatePreview(Product p) {
+        lblPreviewName.setText(p.getName());
+        lblPreviewPrice.setText(FormatUtil.formatCurrency(p.getPrice()));
+        String imgPath = p.getImagePath();
+        if (imgPath == null || imgPath.trim().isEmpty()) {
+            imgPath = "default_dish.png";
+        }
+        lblImagePreview.setIcon(ImageUtil.getImage(imgPath, 180, 180));
+    }
+
+    private void renderCards(List<Product> list) {
+        cardsGridPanel.removeAll();
+        renderedProductCards.clear();
+        if (list == null || list.isEmpty()) {
+            cardsGridPanel.setLayout(new BorderLayout());
+            JLabel empty = new JLabel("Không có món nào phù hợp", SwingConstants.CENTER);
+            empty.setFont(new Font("Segoe UI", Font.ITALIC, 14));
+            empty.setForeground(UIStyleUtil.fgSecondary());
+            empty.setBorder(new EmptyBorder(40, 0, 40, 0));
+            cardsGridPanel.add(empty, BorderLayout.CENTER);
+        } else {
+            cardsGridPanel.setLayout(new GridLayout(0, 3, 14, 14));
+            for (int i = 0; i < list.size(); i++) {
+                Product p = list.get(i);
+                final int idx = i;
+                JPanel card = new JPanel(new BorderLayout(0, 6));
+                card.setBackground(UIStyleUtil.bgCard());
+                card.setCursor(new Cursor(Cursor.HAND_CURSOR));
+                card.setPreferredSize(new Dimension(170, 205));
+
+                String imgPath = (p.getImagePath() == null || p.getImagePath().trim().isEmpty())
+                        ? "default_dish.png" : p.getImagePath();
+                JLabel lblPic = new JLabel(ImageUtil.getImage(imgPath, 145, 110), SwingConstants.CENTER);
+                lblPic.setBorder(new EmptyBorder(4, 0, 2, 0));
+                card.add(lblPic, BorderLayout.NORTH);
+
+                JPanel info = new JPanel(new GridLayout(3, 1, 0, 2));
+                info.setOpaque(false);
+
+                JLabel lblCat = new JLabel(p.getCategoryName() != null ? p.getCategoryName() : "Khác", SwingConstants.CENTER);
+                lblCat.setFont(new Font("Segoe UI", Font.PLAIN, 11));
+                lblCat.setForeground(UIStyleUtil.fgSecondary());
+
+                JLabel lblName = new JLabel(p.getName(), SwingConstants.CENTER);
+                lblName.setFont(new Font("Segoe UI", Font.BOLD, 13));
+                lblName.setForeground(UIStyleUtil.fgPrimary());
+
+                JLabel lblPrice = new JLabel(FormatUtil.formatCurrency(p.getPrice()), SwingConstants.CENTER);
+                lblPrice.setFont(new Font("Segoe UI", Font.BOLD, 13));
+                lblPrice.setForeground(UIStyleUtil.fgPriceAccent());
+
+                info.add(lblCat);
+                info.add(lblName);
+                info.add(lblPrice);
+                card.add(info, BorderLayout.CENTER);
+
+                card.addMouseListener(new MouseAdapter() {
+                    @Override
+                    public void mouseClicked(MouseEvent e) {
+                        selectedCardIndex = idx;
+                        if (idx < tblProducts.getRowCount()) {
+                            tblProducts.setRowSelectionInterval(idx, idx);
+                        }
+                        updatePreview(p);
+                        highlightSelectedCard();
+                    }
+
+                    @Override
+                    public void mouseEntered(MouseEvent e) {
+                        if (selectedCardIndex != idx) {
+                            card.setBackground(UIStyleUtil.bgCardHover());
+                        }
+                    }
+
+                    @Override
+                    public void mouseExited(MouseEvent e) {
+                        if (selectedCardIndex != idx) {
+                            card.setBackground(UIStyleUtil.bgCard());
+                        }
+                    }
+                });
+
+                renderedProductCards.add(card);
+                cardsGridPanel.add(card);
+            }
+            highlightSelectedCard();
+        }
+        cardsGridPanel.revalidate();
+        cardsGridPanel.repaint();
+    }
+
+    private void highlightSelectedCard() {
+        for (int i = 0; i < renderedProductCards.size(); i++) {
+            JPanel card = renderedProductCards.get(i);
+            boolean sel = (i == selectedCardIndex);
+            card.setBackground(sel ? UIStyleUtil.bgSelection() : UIStyleUtil.bgCard());
+            card.setBorder(BorderFactory.createCompoundBorder(
+                    BorderFactory.createLineBorder(sel ? BROWN_PRIMARY : UIStyleUtil.borderSubtle(), sel ? 2 : 1),
+                    BorderFactory.createEmptyBorder(8, 8, 8, 8)
+            ));
+        }
+    }
+
+    public void applyTheme() {
+        setBackground(UIStyleUtil.bgMain());
+        UIStyleUtil.applyContainerTheme(this);
+        UIStyleUtil.styleTable(tblProducts, new int[]{0}, new int[]{3}, -1);
+        if (previewPanel != null) {
+            previewPanel.setBackground(UIStyleUtil.bgCard());
+            previewPanel.setBorder(BorderFactory.createCompoundBorder(
+                    BorderFactory.createLineBorder(UIStyleUtil.borderSubtle()),
+                    BorderFactory.createEmptyBorder(15, 15, 15, 15)
+            ));
+        }
+        lblPreviewName.setForeground(UIStyleUtil.fgTitleAccent());
+        lblPreviewPrice.setForeground(UIStyleUtil.fgPriceAccent());
+        if (isCardView) {
+            renderCards(currentProducts);
+        }
+        repaint();
     }
 
     private void loadCategories() {
@@ -288,10 +447,15 @@ public class MenuPanel extends JPanel {
                 });
             }
             tblProducts.setRowSelectionInterval(0, 0);
+            selectedCardIndex = 0;
         } else {
+            selectedCardIndex = -1;
             lblPreviewName.setText("Không có món nào");
             lblPreviewPrice.setText(" ");
             lblImagePreview.setIcon(ImageUtil.getImage("default_dish.png", 180, 180));
+        }
+        if (isCardView) {
+            renderCards(list);
         }
     }
 

@@ -3,11 +3,14 @@ package com.cafemanagement.view;
 import com.cafemanagement.dao.UserDAO;
 import com.cafemanagement.model.User;
 import com.cafemanagement.util.ImageUtil;
+import com.cafemanagement.util.UIStyleUtil;
 import com.cafemanagement.util.ValidationUtil;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
@@ -27,6 +30,7 @@ public class DashboardForm extends JFrame {
     private CustomersPanel pnlCustomers;
     private OrdersPanel pnlOrders;
     private UsersPanel pnlUsers;
+    private JButton btnThemeToggle;
     private JLabel lblClock;
     private Thread clockThread;
     private volatile boolean clockRunning = false;
@@ -41,6 +45,7 @@ public class DashboardForm extends JFrame {
     public DashboardForm(User user) {
         this.currentUser = user;
         setTitle("Coffee Shop - " + user.getFullname() + " [" + user.getRole() + "]");
+        setIconImage(ImageUtil.getAppIcon());
         setSize(1200, 750);
         setMinimumSize(new Dimension(1024, 640));
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
@@ -121,10 +126,21 @@ public class DashboardForm extends JFrame {
 
         sidebar.add(menuPanel, BorderLayout.CENTER);
 
-        // Nút Đổi mật khẩu & Đăng xuất ở cuối sidebar điều khiển
-        JPanel bottomPanel = new JPanel(new GridLayout(2, 1, 0, 10));
+        // Nút Chế độ Sáng/Tối, Đổi mật khẩu & Đăng xuất ở cuối sidebar điều khiển
+        JPanel bottomPanel = new JPanel(new GridLayout(3, 1, 0, 8));
         bottomPanel.setBackground(BROWN_PRIMARY);
-        bottomPanel.setBorder(new EmptyBorder(15, 15, 20, 15));
+        bottomPanel.setBorder(new EmptyBorder(12, 15, 18, 15));
+
+        btnThemeToggle = new JButton(UIStyleUtil.isDarkMode() ? "Chế độ Sáng" : "Chế độ Tối");
+        btnThemeToggle.setPreferredSize(new Dimension(220, 36));
+        btnThemeToggle.setBackground(BROWN_DARK);
+        btnThemeToggle.setForeground(BROWN_ACCENT);
+        btnThemeToggle.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        btnThemeToggle.setFocusPainted(false);
+        btnThemeToggle.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        btnThemeToggle.setBorder(BorderFactory.createLineBorder(new Color(115, 75, 38), 1));
+        btnThemeToggle.addActionListener(e -> toggleTheme());
+        bottomPanel.add(btnThemeToggle);
 
         JButton btnChangePass = new JButton("Đổi mật khẩu", ImageUtil.getButtonIcon("icon_edit.png", 16));
         btnChangePass.setPreferredSize(new Dimension(220, 38));
@@ -138,7 +154,7 @@ public class DashboardForm extends JFrame {
         bottomPanel.add(btnChangePass);
 
         JButton btnLogout = new JButton("Sign Out", ImageUtil.getButtonIcon("icon_logout.png", 18));
-        btnLogout.setPreferredSize(new Dimension(220, 42));
+        btnLogout.setPreferredSize(new Dimension(220, 40));
         btnLogout.setBackground(new Color(150, 40, 30)); // Đỏ nâu
         btnLogout.setForeground(Color.WHITE);
         btnLogout.setFont(new Font("Segoe UI", Font.BOLD, 13));
@@ -178,6 +194,14 @@ public class DashboardForm extends JFrame {
 
         // Mặc định chọn tab Tổng quan
         setActiveNav("dashboard");
+        if (UIStyleUtil.isDarkMode()) {
+            mainContentPanel.setBackground(UIStyleUtil.bgMain());
+            pnlDashboard.applyTheme();
+            pnlMenu.applyTheme();
+            pnlCustomers.applyTheme();
+            pnlOrders.applyTheme();
+            if (pnlUsers != null) pnlUsers.applyTheme();
+        }
     }
 
     private void addNavButton(JPanel container, String text, String cardName, String iconName) {
@@ -203,9 +227,40 @@ public class DashboardForm extends JFrame {
             refreshActiveTab(cardName);
         });
 
+        // Hiệu ứng Hover mượt mà khi di chuột qua các nút Sidebar
+        btn.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseEntered(MouseEvent e) {
+                if (!cardName.equals(activeNav)) {
+                    btn.setBackground(new Color(88, 53, 22));
+                }
+            }
+
+            @Override
+            public void mouseExited(MouseEvent e) {
+                if (!cardName.equals(activeNav)) {
+                    btn.setBackground(BROWN_PRIMARY);
+                }
+            }
+        });
+
         navButtons.put(cardName, btn);
         container.add(btn);
         container.add(Box.createRigidArea(new Dimension(0, 8)));
+    }
+
+    private void toggleTheme() {
+        boolean dark = UIStyleUtil.toggleDarkMode();
+        btnThemeToggle.setText(dark ? "Chế độ Sáng" : "Chế độ Tối");
+        mainContentPanel.setBackground(UIStyleUtil.bgMain());
+        SwingUtilities.updateComponentTreeUI(this);
+        setActiveNav(activeNav);
+        if (pnlDashboard != null) pnlDashboard.applyTheme();
+        if (pnlMenu != null) pnlMenu.applyTheme();
+        if (pnlCustomers != null) pnlCustomers.applyTheme();
+        if (pnlOrders != null) pnlOrders.applyTheme();
+        if (pnlUsers != null) pnlUsers.applyTheme();
+        repaint();
     }
 
     private void refreshActiveTab(String cardName) {
