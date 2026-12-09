@@ -154,8 +154,8 @@ public class LoginForm extends JFrame {
         // 2. Xác thực tài khoản với Database
         SwingWorker<User, Void> worker = new SwingWorker<>() {
             @Override
-            protected User doInBackground() {
-                return userDAO.login(email, password);
+            protected User doInBackground() throws Exception {
+                return userDAO.authenticate(email, password);
             }
 
             @Override

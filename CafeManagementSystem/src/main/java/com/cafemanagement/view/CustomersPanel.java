@@ -94,6 +94,7 @@ public class CustomersPanel extends JPanel {
         searchBar.add(new JLabel("Tìm khách hàng (Tên, SĐT, Email):"));
         txtSearch = new JTextField();
         txtSearch.setPreferredSize(new Dimension(280, 36));
+        txtSearch.addActionListener(e -> search());
         searchBar.add(txtSearch);
 
         JButton btnSearch = new JButton("Tìm", ImageUtil.getButtonIcon("icon_search.png", 15));
@@ -105,7 +106,10 @@ public class CustomersPanel extends JPanel {
 
         JButton btnAll = new JButton("Tất cả");
         btnAll.setBackground(new Color(240, 240, 240));
-        btnAll.addActionListener(e -> loadCustomers());
+        btnAll.addActionListener(e -> {
+            txtSearch.setText("");
+            loadCustomers();
+        });
         searchBar.add(btnAll);
 
         centerPanel.add(searchBar, BorderLayout.NORTH);

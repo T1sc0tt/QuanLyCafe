@@ -1,7 +1,9 @@
 package com.cafemanagement.view;
 
+import com.cafemanagement.dao.UserDAO;
 import com.cafemanagement.model.User;
 import com.cafemanagement.util.ImageUtil;
+import com.cafemanagement.util.ValidationUtil;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
@@ -18,6 +20,11 @@ public class DashboardForm extends JFrame {
     private CardLayout cardLayout;
     private final Map<String, JButton> navButtons = new HashMap<>();
     private String activeNav = "dashboard";
+    private DashboardPanel pnlDashboard;
+    private MenuPanel pnlMenu;
+    private CustomersPanel pnlCustomers;
+    private OrdersPanel pnlOrders;
+    private UsersPanel pnlUsers;
 
     // Bảng màu chuẩn: Panel điều khiển màu nâu cà phê, còn lại màu trắng
     public static final Color BROWN_PRIMARY = new Color(74, 44, 17);    // #4A2C11
@@ -93,10 +100,21 @@ public class DashboardForm extends JFrame {
 
         sidebar.add(menuPanel, BorderLayout.CENTER);
 
-        // Nút Đăng xuất ở cuối sidebar điều khiển
-        JPanel bottomPanel = new JPanel(new BorderLayout());
+        // Nút Đổi mật khẩu & Đăng xuất ở cuối sidebar điều khiển
+        JPanel bottomPanel = new JPanel(new GridLayout(2, 1, 0, 10));
         bottomPanel.setBackground(BROWN_PRIMARY);
         bottomPanel.setBorder(new EmptyBorder(15, 15, 20, 15));
+
+        JButton btnChangePass = new JButton("Đổi mật khẩu", ImageUtil.getButtonIcon("icon_edit.png", 16));
+        btnChangePass.setPreferredSize(new Dimension(220, 38));
+        btnChangePass.setBackground(BROWN_HOVER);
+        btnChangePass.setForeground(Color.WHITE);
+        btnChangePass.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        btnChangePass.setFocusPainted(false);
+        btnChangePass.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        btnChangePass.setBorder(BorderFactory.createEmptyBorder(6, 12, 6, 12));
+        btnChangePass.addActionListener(e -> showChangePasswordDialog());
+        bottomPanel.add(btnChangePass);
 
         JButton btnLogout = new JButton("Sign Out", ImageUtil.getButtonIcon("icon_logout.png", 18));
         btnLogout.setPreferredSize(new Dimension(220, 42));
@@ -107,7 +125,7 @@ public class DashboardForm extends JFrame {
         btnLogout.setCursor(new Cursor(Cursor.HAND_CURSOR));
         btnLogout.setBorder(BorderFactory.createEmptyBorder(6, 12, 6, 12));
         btnLogout.addActionListener(e -> logout());
-        bottomPanel.add(btnLogout, BorderLayout.CENTER);
+        bottomPanel.add(btnLogout);
 
         sidebar.add(bottomPanel, BorderLayout.SOUTH);
         rootPanel.add(sidebar, BorderLayout.WEST);
@@ -119,10 +137,10 @@ public class DashboardForm extends JFrame {
         mainContentPanel = new JPanel(cardLayout);
         mainContentPanel.setBackground(Color.WHITE);
 
-        DashboardPanel pnlDashboard = new DashboardPanel();
-        MenuPanel pnlMenu = new MenuPanel(currentUser);
-        CustomersPanel pnlCustomers = new CustomersPanel();
-        OrdersPanel pnlOrders = new OrdersPanel(currentUser);
+        pnlDashboard = new DashboardPanel();
+        pnlMenu = new MenuPanel(currentUser);
+        pnlCustomers = new CustomersPanel();
+        pnlOrders = new OrdersPanel(currentUser);
 
         mainContentPanel.add(pnlDashboard, "dashboard");
         mainContentPanel.add(pnlMenu, "menu");
@@ -130,7 +148,7 @@ public class DashboardForm extends JFrame {
         mainContentPanel.add(pnlOrders, "orders");
 
         if (currentUser.isAdmin()) {
-            UsersPanel pnlUsers = new UsersPanel();
+            pnlUsers = new UsersPanel(currentUser);
             mainContentPanel.add(pnlUsers, "users");
         }
 
@@ -161,11 +179,102 @@ public class DashboardForm extends JFrame {
         btn.addActionListener(e -> {
             cardLayout.show(mainContentPanel, cardName);
             setActiveNav(cardName);
+            refreshActiveTab(cardName);
         });
 
         navButtons.put(cardName, btn);
         container.add(btn);
         container.add(Box.createRigidArea(new Dimension(0, 8)));
+    }
+
+    private void refreshActiveTab(String cardName) {
+        switch (cardName) {
+            case "dashboard" -> { if (pnlDashboard != null) pnlDashboard.loadData(); }
+            case "menu" -> { if (pnlMenu != null) pnlMenu.loadProducts(); }
+            case "customers" -> { if (pnlCustomers != null) pnlCustomers.loadCustomers(); }
+            case "orders" -> { if (pnlOrders != null) pnlOrders.loadOrders(); }
+            case "users" -> { if (pnlUsers != null) pnlUsers.loadUsers(); }
+            default -> {}
+        }
+    }
+
+    private void showChangePasswordDialog() {
+        JDialog dialog = new JDialog(this, "Đổi mật khẩu - " + currentUser.getEmail(), true);
+        dialog.setSize(430, 310);
+        dialog.setLocationRelativeTo(this);
+        dialog.setLayout(new BorderLayout());
+
+        JPanel form = new JPanel(new GridLayout(3, 2, 10, 14));
+        form.setBackground(Color.WHITE);
+        form.setBorder(new EmptyBorder(25, 28, 20, 28));
+
+        JPasswordField txtOldPass = new JPasswordField();
+        JPasswordField txtNewPass = new JPasswordField();
+        JPasswordField txtConfirmPass = new JPasswordField();
+
+        form.add(new JLabel("Mật khẩu hiện tại (*):"));
+        form.add(txtOldPass);
+        form.add(new JLabel("Mật khẩu mới (*):"));
+        form.add(txtNewPass);
+        form.add(new JLabel("Xác nhận mật khẩu mới (*):"));
+        form.add(txtConfirmPass);
+
+        dialog.add(form, BorderLayout.CENTER);
+
+        JPanel btnPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 12, 12));
+        btnPanel.setBackground(Color.WHITE);
+
+        JButton btnSave = new JButton("Cập nhật mật khẩu", ImageUtil.getButtonIcon("icon_edit.png", 15));
+        btnSave.setBackground(BROWN_PRIMARY);
+        btnSave.setForeground(Color.WHITE);
+        btnSave.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        btnSave.addActionListener(e -> {
+            String oldPass = new String(txtOldPass.getPassword()).trim();
+            String newPass = new String(txtNewPass.getPassword()).trim();
+            String confirmPass = new String(txtConfirmPass.getPassword()).trim();
+
+            if (!ValidationUtil.requireNonEmpty(oldPass, "Mật khẩu hiện tại", dialog)) {
+                txtOldPass.requestFocus();
+                return;
+            }
+            if (!ValidationUtil.requireNonEmpty(newPass, "Mật khẩu mới", dialog)) {
+                txtNewPass.requestFocus();
+                return;
+            }
+            if (newPass.length() < 4) {
+                JOptionPane.showMessageDialog(dialog, "Mật khẩu mới phải có ít nhất 4 ký tự!", "Cảnh Báo", JOptionPane.WARNING_MESSAGE);
+                txtNewPass.requestFocus();
+                return;
+            }
+            if (!newPass.equals(confirmPass)) {
+                JOptionPane.showMessageDialog(dialog, "Mật khẩu xác nhận không khớp!", "Cảnh Báo", JOptionPane.WARNING_MESSAGE);
+                txtConfirmPass.requestFocus();
+                return;
+            }
+            if (oldPass.equals(newPass)) {
+                JOptionPane.showMessageDialog(dialog, "Mật khẩu mới không được trùng mật khẩu hiện tại!", "Cảnh Báo", JOptionPane.WARNING_MESSAGE);
+                txtNewPass.requestFocus();
+                return;
+            }
+
+            UserDAO userDAO = new UserDAO();
+            if (userDAO.changePassword(currentUser.getId(), oldPass, newPass)) {
+                currentUser.setPassword(newPass);
+                JOptionPane.showMessageDialog(dialog, "Đổi mật khẩu thành công!", "Thành Công", JOptionPane.INFORMATION_MESSAGE);
+                dialog.dispose();
+            } else {
+                JOptionPane.showMessageDialog(dialog, "Mật khẩu hiện tại không chính xác!", "Lỗi Đổi Mật Khẩu", JOptionPane.ERROR_MESSAGE);
+                txtOldPass.requestFocus();
+            }
+        });
+
+        JButton btnCancel = new JButton("Hủy bỏ");
+        btnCancel.addActionListener(e -> dialog.dispose());
+
+        btnPanel.add(btnSave);
+        btnPanel.add(btnCancel);
+        dialog.add(btnPanel, BorderLayout.SOUTH);
+        dialog.setVisible(true);
     }
 
     private void setActiveNav(String cardName) {

@@ -13,6 +13,9 @@ import javax.swing.border.EmptyBorder;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -28,6 +31,9 @@ public class OrdersPanel extends JPanel {
     private JTable tblOrders;
     private DefaultTableModel tableModel;
     private JComboBox<String> cbStatusFilter;
+    private JTextField txtOrderSearch;
+    private JTextField txtFromDate;
+    private JTextField txtToDate;
     private List<Order> currentOrders;
 
     public static final Color BROWN_PRIMARY = new Color(74, 44, 17);
@@ -90,20 +96,53 @@ public class OrdersPanel extends JPanel {
         JPanel centerPanel = new JPanel(new BorderLayout(0, 15));
         centerPanel.setBackground(Color.WHITE);
 
-        JPanel filterBar = new JPanel(new FlowLayout(FlowLayout.LEFT, 15, 0));
+        JPanel filterBar = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 4));
         filterBar.setBackground(Color.WHITE);
 
-        filterBar.add(new JLabel("Status:"));
+        filterBar.add(new JLabel("Trạng thái:"));
         cbStatusFilter = new JComboBox<>(new String[]{
                 "-- Tất cả trạng thái --", "Pending", "Processing", "Completed", "Cancelled"
         });
-        cbStatusFilter.setPreferredSize(new Dimension(200, 36));
+        cbStatusFilter.setPreferredSize(new Dimension(170, 34));
         cbStatusFilter.addActionListener(e -> filterOrders());
         filterBar.add(cbStatusFilter);
 
-        JButton btnRefresh = new JButton("Refresh", ImageUtil.getButtonIcon("icon_refresh.png", 15));
+        filterBar.add(new JLabel("Tìm (Mã/Khách):"));
+        txtOrderSearch = new JTextField();
+        txtOrderSearch.setPreferredSize(new Dimension(145, 34));
+        txtOrderSearch.addActionListener(e -> filterOrders());
+        filterBar.add(txtOrderSearch);
+
+        filterBar.add(new JLabel("Từ ngày:"));
+        txtFromDate = new JTextField();
+        txtFromDate.setPreferredSize(new Dimension(95, 34));
+        txtFromDate.setToolTipText("Định dạng dd/MM/yyyy hoặc yyyy-MM-dd");
+        txtFromDate.addActionListener(e -> filterOrders());
+        filterBar.add(txtFromDate);
+
+        filterBar.add(new JLabel("Đến ngày:"));
+        txtToDate = new JTextField();
+        txtToDate.setPreferredSize(new Dimension(95, 34));
+        txtToDate.setToolTipText("Định dạng dd/MM/yyyy hoặc yyyy-MM-dd");
+        txtToDate.addActionListener(e -> filterOrders());
+        filterBar.add(txtToDate);
+
+        JButton btnFilter = new JButton("Lọc", ImageUtil.getButtonIcon("icon_search.png", 14));
+        btnFilter.setBackground(BROWN_PRIMARY);
+        btnFilter.setForeground(Color.WHITE);
+        btnFilter.setFocusPainted(false);
+        btnFilter.addActionListener(e -> filterOrders());
+        filterBar.add(btnFilter);
+
+        JButton btnRefresh = new JButton("Tất cả", ImageUtil.getButtonIcon("icon_refresh.png", 15));
         btnRefresh.setBackground(new Color(240, 240, 240));
-        btnRefresh.addActionListener(e -> loadOrders());
+        btnRefresh.addActionListener(e -> {
+            txtOrderSearch.setText("");
+            txtFromDate.setText("");
+            txtToDate.setText("");
+            cbStatusFilter.setSelectedIndex(0);
+            loadOrders();
+        });
         filterBar.add(btnRefresh);
 
         centerPanel.add(filterBar, BorderLayout.NORTH);
@@ -141,14 +180,49 @@ public class OrdersPanel extends JPanel {
         renderTable(currentOrders);
     }
 
+    private java.sql.Date parseUserDate(String text, String fieldLabel) {
+        if (text == null || text.trim().isEmpty()) return null;
+        String clean = text.trim();
+        DateTimeFormatter[] fmts = new DateTimeFormatter[]{
+                DateTimeFormatter.ofPattern("dd/MM/yyyy"),
+                DateTimeFormatter.ofPattern("d/M/yyyy"),
+                DateTimeFormatter.ISO_LOCAL_DATE
+        };
+        for (DateTimeFormatter fmt : fmts) {
+            try {
+                return java.sql.Date.valueOf(LocalDate.parse(clean, fmt));
+            } catch (DateTimeParseException ignored) {
+            }
+        }
+        JOptionPane.showMessageDialog(this,
+                "Trường [" + fieldLabel + "] không đúng định dạng ngày!\nVui lòng nhập dạng dd/MM/yyyy (vd: 09/12/2026) hoặc yyyy-MM-dd.",
+                "Lỗi Định Dạng Ngày", JOptionPane.WARNING_MESSAGE);
+        return null;
+    }
+
     private void filterOrders() {
         String selected = (String) cbStatusFilter.getSelectedItem();
-        if (selected == null || selected.startsWith("--")) {
-            loadOrders();
-        } else {
-            currentOrders = orderDAO.getOrdersByStatus(selected);
-            renderTable(currentOrders);
+        String kw = txtOrderSearch != null ? txtOrderSearch.getText().trim() : "";
+        String fromStr = txtFromDate != null ? txtFromDate.getText().trim() : "";
+        String toStr = txtToDate != null ? txtToDate.getText().trim() : "";
+
+        java.sql.Date fromDate = null;
+        java.sql.Date toDate = null;
+        if (!fromStr.isEmpty()) {
+            fromDate = parseUserDate(fromStr, "Từ ngày");
+            if (fromDate == null) return;
         }
+        if (!toStr.isEmpty()) {
+            toDate = parseUserDate(toStr, "Đến ngày");
+            if (toDate == null) return;
+        }
+        if (fromDate != null && toDate != null && fromDate.after(toDate)) {
+            JOptionPane.showMessageDialog(this, "Ngày bắt đầu không được lớn hơn ngày kết thúc!", "Cảnh Báo", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        currentOrders = orderDAO.searchOrders(selected, kw, fromDate, toDate);
+        renderTable(currentOrders);
     }
 
     private void renderTable(List<Order> list) {
@@ -214,11 +288,17 @@ public class OrdersPanel extends JPanel {
         btnAddProduct.setForeground(Color.WHITE);
         btnAddProduct.setFont(new Font("Segoe UI", Font.BOLD, 12));
 
+        JButton btnRemoveProduct = new JButton("Xóa món", ImageUtil.getButtonIcon("icon_delete.png", 15));
+        btnRemoveProduct.setBackground(new Color(192, 57, 43));
+        btnRemoveProduct.setForeground(Color.WHITE);
+        btnRemoveProduct.setFont(new Font("Segoe UI", Font.BOLD, 12));
+
         selectBar.add(new JLabel("Món:"));
         selectBar.add(cbProducts);
         selectBar.add(new JLabel("Số lượng:"));
         selectBar.add(spQty);
         selectBar.add(btnAddProduct);
+        selectBar.add(btnRemoveProduct);
         center.add(selectBar, BorderLayout.NORTH);
 
         // Cart Table
@@ -237,6 +317,21 @@ public class OrdersPanel extends JPanel {
         lblTotal.setForeground(new Color(46, 125, 50));
         lblTotal.setBorder(new EmptyBorder(10, 10, 10, 10));
 
+        Runnable refreshCartUI = () -> {
+            cartModel.setRowCount(0);
+            double sum = 0.0;
+            for (OrderDetail item : cartItems) {
+                cartModel.addRow(new Object[]{
+                        item.getProductName(),
+                        FormatUtil.formatCurrency(item.getUnitPrice()),
+                        item.getQuantity(),
+                        FormatUtil.formatCurrency(item.getLineTotal())
+                });
+                sum += item.getLineTotal();
+            }
+            lblTotal.setText("Tổng tiền thanh toán: " + FormatUtil.formatCurrency(sum));
+        };
+
         btnAddProduct.addActionListener(e -> {
             Product p = (Product) cbProducts.getSelectedItem();
             if (p != null) {
@@ -245,17 +340,28 @@ public class OrdersPanel extends JPanel {
                     JOptionPane.showMessageDialog(dialog, "Số lượng món phải lớn hơn 0!", "Cảnh Báo", JOptionPane.WARNING_MESSAGE);
                     return;
                 }
-                OrderDetail od = new OrderDetail(p.getId(), p.getName(), qty, p.getPrice());
-                cartItems.add(od);
-                cartModel.addRow(new Object[]{
-                        p.getName(),
-                        FormatUtil.formatCurrency(p.getPrice()),
-                        qty,
-                        FormatUtil.formatCurrency(od.getLineTotal())
-                });
+                boolean merged = false;
+                for (OrderDetail existing : cartItems) {
+                    if (existing.getProductId() == p.getId()) {
+                        existing.setQuantity(existing.getQuantity() + qty);
+                        merged = true;
+                        break;
+                    }
+                }
+                if (!merged) {
+                    cartItems.add(new OrderDetail(p.getId(), p.getName(), qty, p.getPrice()));
+                }
+                refreshCartUI.run();
+            }
+        });
 
-                double sum = cartItems.stream().mapToDouble(OrderDetail::getLineTotal).sum();
-                lblTotal.setText("Tổng tiền thanh toán: " + FormatUtil.formatCurrency(sum));
+        btnRemoveProduct.addActionListener(e -> {
+            int row = tblCart.getSelectedRow();
+            if (row >= 0 && row < cartItems.size()) {
+                cartItems.remove(row);
+                refreshCartUI.run();
+            } else {
+                JOptionPane.showMessageDialog(dialog, "Vui lòng chọn món trong giỏ để xóa!", "Thông Báo", JOptionPane.INFORMATION_MESSAGE);
             }
         });
 
@@ -300,18 +406,15 @@ public class OrdersPanel extends JPanel {
             newOrder.setUserId(currentUser.getId());
             newOrder.setTotal(sum);
             newOrder.setStatus(st != null ? st : "Completed");
+            newOrder.setOrderDate(new java.util.Date());
 
-            int createdId = orderDAO.createOrder(newOrder);
+            int createdId = orderDAO.createOrderWithDetails(newOrder, cartItems);
             if (createdId > 0) {
-                orderDAO.saveOrderDetails(createdId, cartItems);
-                if (custId > 0) {
-                    customerDAO.incrementOrderCount(custId);
-                }
                 JOptionPane.showMessageDialog(dialog, "Đã tạo đơn hàng #" + createdId + " thành công!", "Thành Công", JOptionPane.INFORMATION_MESSAGE);
                 dialog.dispose();
-                loadOrders();
+                filterOrders();
 
-                // Tự động mở xem hóa đơn
+                // Tự động mở xem hóa đơn với đầy đủ ngày giờ
                 newOrder.setId(createdId);
                 newOrder.setCustomerName(c != null ? c.getName() : "Khách vãng lai");
                 newOrder.setUserName(currentUser.getFullname());
@@ -349,7 +452,7 @@ public class OrdersPanel extends JPanel {
         if (chosen != null && !chosen.equals(o.getStatus())) {
             if (orderDAO.updateOrderStatus(o.getId(), chosen)) {
                 JOptionPane.showMessageDialog(this, "Đã cập nhật trạng thái đơn thành: " + chosen, "Thành Công", JOptionPane.INFORMATION_MESSAGE);
-                loadOrders();
+                filterOrders();
             } else {
                 JOptionPane.showMessageDialog(this, "Lỗi khi cập nhật trạng thái CSDL!", "Lỗi CSDL", JOptionPane.ERROR_MESSAGE);
             }
@@ -394,8 +497,9 @@ public class OrdersPanel extends JPanel {
 
         if (items != null) {
             for (OrderDetail item : items) {
+                String pName = item.getProductName() != null ? item.getProductName() : "Sản phẩm";
                 sb.append(String.format("%-22s %5d %10s %10s\n",
-                        item.getProductName().length() > 20 ? item.getProductName().substring(0, 19) : item.getProductName(),
+                        pName.length() > 20 ? pName.substring(0, 19) : pName,
                         item.getQuantity(),
                         FormatUtil.formatCurrency(item.getUnitPrice()),
                         FormatUtil.formatCurrency(item.getLineTotal())));

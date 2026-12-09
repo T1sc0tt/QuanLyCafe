@@ -9,9 +9,16 @@ import com.cafemanagement.util.ImageUtil;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
+import javax.swing.filechooser.FileNameExtensionFilter;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
+import java.io.BufferedWriter;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.OutputStreamWriter;
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
 import java.util.List;
 
 /**
@@ -28,6 +35,11 @@ public class DashboardPanel extends JPanel {
     private JLabel lblTotalProducts;
     private JTable tblRecentOrders;
     private DefaultTableModel tableModel;
+    private JComboBox<String> cbPeriod;
+    private JLabel lblTableTitle;
+    private List<Order> displayedOrders;
+    private double lastRevenue = 0.0;
+    private int lastOrdersCount = 0;
 
     public static final Color BROWN_PRIMARY = new Color(74, 44, 17);
 
@@ -49,6 +61,26 @@ public class DashboardPanel extends JPanel {
         lblTitle.setFont(new Font("Segoe UI", Font.BOLD, 22));
         lblTitle.setForeground(new Color(40, 40, 40));
 
+        JPanel rightActions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
+        rightActions.setBackground(Color.WHITE);
+
+        rightActions.add(new JLabel("Kỳ thống kê:"));
+        cbPeriod = new JComboBox<>(new String[]{
+                "Tất cả thời gian", "Hôm nay", "7 ngày gần đây", "Tháng này", "Năm nay"
+        });
+        cbPeriod.setPreferredSize(new Dimension(160, 34));
+        cbPeriod.addActionListener(e -> loadData());
+        rightActions.add(cbPeriod);
+
+        JButton btnExport = new JButton("Xuất báo cáo CSV", ImageUtil.getButtonIcon("icon_print.png", 15));
+        btnExport.setBackground(new Color(46, 125, 50));
+        btnExport.setForeground(Color.WHITE);
+        btnExport.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        btnExport.setFocusPainted(false);
+        btnExport.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        btnExport.addActionListener(e -> exportReportCsv());
+        rightActions.add(btnExport);
+
         JButton btnRefresh = new JButton("Refresh", ImageUtil.getButtonIcon("icon_refresh.png", 16));
         btnRefresh.setBackground(BROWN_PRIMARY);
         btnRefresh.setForeground(Color.WHITE);
@@ -56,9 +88,10 @@ public class DashboardPanel extends JPanel {
         btnRefresh.setFocusPainted(false);
         btnRefresh.setCursor(new Cursor(Cursor.HAND_CURSOR));
         btnRefresh.addActionListener(e -> loadData());
+        rightActions.add(btnRefresh);
 
         headerPanel.add(lblTitle, BorderLayout.WEST);
-        headerPanel.add(btnRefresh, BorderLayout.EAST);
+        headerPanel.add(rightActions, BorderLayout.EAST);
         add(headerPanel, BorderLayout.NORTH);
 
         // Center Content: Cards + Table
@@ -86,10 +119,10 @@ public class DashboardPanel extends JPanel {
         JPanel tableSection = new JPanel(new BorderLayout(0, 12));
         tableSection.setBackground(Color.WHITE);
 
-        JLabel lblSub = new JLabel("Danh sách đơn hàng phát sinh gần nhất:");
-        lblSub.setFont(new Font("Segoe UI", Font.BOLD, 15));
-        lblSub.setForeground(new Color(40, 40, 40));
-        tableSection.add(lblSub, BorderLayout.NORTH);
+        lblTableTitle = new JLabel("Danh sách đơn hàng phát sinh gần nhất:");
+        lblTableTitle.setFont(new Font("Segoe UI", Font.BOLD, 15));
+        lblTableTitle.setForeground(new Color(40, 40, 40));
+        tableSection.add(lblTableTitle, BorderLayout.NORTH);
 
         String[] cols = {"Mã Đơn", "Khách Hàng", "Nhân Viên Lập", "Tổng Tiền", "Trạng Thái", "Thời Gian Đặt"};
         tableModel = new DefaultTableModel(cols, 0) {
@@ -149,7 +182,27 @@ public class DashboardPanel extends JPanel {
         return card;
     }
 
+    private java.sql.Date[] getSelectedDateRange() {
+        String period = cbPeriod != null ? (String) cbPeriod.getSelectedItem() : "Tất cả thời gian";
+        LocalDate today = LocalDate.now();
+        if ("Hôm nay".equals(period)) {
+            return new java.sql.Date[]{java.sql.Date.valueOf(today), java.sql.Date.valueOf(today)};
+        } else if ("7 ngày gần đây".equals(period)) {
+            return new java.sql.Date[]{java.sql.Date.valueOf(today.minusDays(6)), java.sql.Date.valueOf(today)};
+        } else if ("Tháng này".equals(period)) {
+            return new java.sql.Date[]{java.sql.Date.valueOf(today.withDayOfMonth(1)), java.sql.Date.valueOf(today)};
+        } else if ("Năm nay".equals(period)) {
+            return new java.sql.Date[]{java.sql.Date.valueOf(today.withDayOfYear(1)), java.sql.Date.valueOf(today)};
+        }
+        return new java.sql.Date[]{null, null};
+    }
+
     public void loadData() {
+        java.sql.Date[] range = getSelectedDateRange();
+        final java.sql.Date fromDate = range[0];
+        final java.sql.Date toDate = range[1];
+        final String selectedPeriod = cbPeriod != null ? (String) cbPeriod.getSelectedItem() : "Tất cả thời gian";
+
         SwingWorker<Void, Void> worker = new SwingWorker<>() {
             private double revenue;
             private int ordersCount;
@@ -159,20 +212,27 @@ public class DashboardPanel extends JPanel {
 
             @Override
             protected Void doInBackground() {
-                revenue = orderDAO.calculateTotalRevenue();
-                ordersCount = orderDAO.getTotalOrderCount();
+                revenue = orderDAO.getRevenueByDateRange(fromDate, toDate);
+                ordersCount = orderDAO.getOrderCountByDateRange(fromDate, toDate);
                 customersCount = customerDAO.getTotalCustomerCount();
                 productsCount = productDAO.getTotalProductCount();
-                recentOrders = orderDAO.getRecentOrders(15);
+                recentOrders = (fromDate == null && toDate == null)
+                        ? orderDAO.getRecentOrders(30)
+                        : orderDAO.searchOrders(null, null, fromDate, toDate);
                 return null;
             }
 
             @Override
             protected void done() {
+                lastRevenue = revenue;
+                lastOrdersCount = ordersCount;
+                displayedOrders = recentOrders;
+
                 lblRevenue.setText(FormatUtil.formatCurrency(revenue));
                 lblTotalOrders.setText(String.valueOf(ordersCount));
                 lblTotalCustomers.setText(String.valueOf(customersCount));
                 lblTotalProducts.setText(String.valueOf(productsCount));
+                lblTableTitle.setText("Danh sách đơn hàng (" + selectedPeriod + "):");
 
                 tableModel.setRowCount(0);
                 if (recentOrders != null) {
@@ -190,5 +250,60 @@ public class DashboardPanel extends JPanel {
             }
         };
         worker.execute();
+    }
+
+    private void exportReportCsv() {
+        JFileChooser fc = new JFileChooser();
+        fc.setDialogTitle("Lưu báo cáo doanh thu (Excel CSV)");
+        fc.setFileFilter(new FileNameExtensionFilter("CSV (Excel) (*.csv)", "csv"));
+        String defaultName = "BaoCaoDoanhThu_" + LocalDate.now() + ".csv";
+        fc.setSelectedFile(new File(defaultName));
+
+        if (fc.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) {
+            return;
+        }
+        File target = fc.getSelectedFile();
+        if (!target.getName().toLowerCase().endsWith(".csv")) {
+            target = new File(target.getAbsolutePath() + ".csv");
+        }
+
+        String period = cbPeriod != null ? (String) cbPeriod.getSelectedItem() : "Tất cả thời gian";
+        try (BufferedWriter bw = new BufferedWriter(
+                new OutputStreamWriter(new FileOutputStream(target), StandardCharsets.UTF_8))) {
+            // Ghi UTF-8 BOM để Microsoft Excel hiển thị đúng tiếng Việt có dấu
+            bw.write('\uFEFF');
+            bw.write("BÁO CÁO DOANH THU QUÁN CÀ PHÊ\n");
+            bw.write("Kỳ thống kê," + escapeCsv(period) + "\n");
+            bw.write("Ngày xuất," + escapeCsv(FormatUtil.formatDateTime(new java.util.Date())) + "\n");
+            bw.write("Tổng doanh thu (Completed)," + escapeCsv(FormatUtil.formatCurrency(lastRevenue)) + "\n");
+            bw.write("Tổng số đơn hàng," + lastOrdersCount + "\n\n");
+            bw.write("Mã Đơn,Khách Hàng,Nhân Viên Lập,Tổng Tiền (VNĐ),Trạng Thái,Thời Gian Đặt\n");
+
+            if (displayedOrders != null) {
+                for (Order o : displayedOrders) {
+                    bw.write(escapeCsv("#" + o.getId()) + ","
+                            + escapeCsv(o.getCustomerName() != null ? o.getCustomerName() : "Khách vãng lai") + ","
+                            + escapeCsv(o.getUserName() != null ? o.getUserName() : "Hệ thống") + ","
+                            + (long) o.getTotal() + ","
+                            + escapeCsv(o.getStatus()) + ","
+                            + escapeCsv(FormatUtil.formatDateTime(o.getOrderDate())) + "\n");
+                }
+            }
+            JOptionPane.showMessageDialog(this,
+                    "Xuất báo cáo CSV thành công!\nTệp: " + target.getAbsolutePath(),
+                    "Xuất Báo Cáo Thành Công", JOptionPane.INFORMATION_MESSAGE);
+        } catch (Exception ex) {
+            JOptionPane.showMessageDialog(this,
+                    "Lỗi khi xuất báo cáo CSV: " + ex.getMessage(),
+                    "Lỗi Xuất Tệp", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private String escapeCsv(String val) {
+        if (val == null) return "";
+        if (val.contains(",") || val.contains("\"") || val.contains("\n")) {
+            return "\"" + val.replace("\"", "\"\"") + "\"";
+        }
+        return val;
     }
 }

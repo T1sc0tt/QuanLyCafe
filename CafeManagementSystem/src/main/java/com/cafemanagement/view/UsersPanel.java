@@ -17,6 +17,7 @@ import java.util.List;
  */
 public class UsersPanel extends JPanel {
     private final UserDAO userDAO = new UserDAO();
+    private final User currentUser;
     private JTable tblUsers;
     private DefaultTableModel tableModel;
     private List<User> userList;
@@ -24,6 +25,11 @@ public class UsersPanel extends JPanel {
     public static final Color BROWN_PRIMARY = new Color(74, 44, 17);
 
     public UsersPanel() {
+        this(null);
+    }
+
+    public UsersPanel(User currentUser) {
+        this.currentUser = currentUser;
         setLayout(new BorderLayout(15, 15));
         setBackground(Color.WHITE); // Toàn bộ nền màu trắng
         setBorder(new EmptyBorder(25, 30, 25, 30));
@@ -130,6 +136,10 @@ public class UsersPanel extends JPanel {
             JOptionPane.showMessageDialog(this, "Không thể xóa tài khoản Quản trị viên gốc!", "Cảnh Báo", JOptionPane.WARNING_MESSAGE);
             return;
         }
+        if (currentUser != null && u.getId() == currentUser.getId()) {
+            JOptionPane.showMessageDialog(this, "Không thể tự xóa tài khoản đang đăng nhập!", "Cảnh Báo", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
 
         int confirm = JOptionPane.showConfirmDialog(this,
                 "Bạn có chắc muốn xóa tài khoản: " + u.getEmail() + "?",
@@ -224,7 +234,7 @@ public class UsersPanel extends JPanel {
                     dialog.dispose();
                     loadUsers();
                 } else {
-                    JOptionPane.showMessageDialog(dialog, "Lỗi khi cập nhật tài khoản vào CSDL!", "Lỗi CSDL", JOptionPane.ERROR_MESSAGE);
+                    JOptionPane.showMessageDialog(dialog, "Lỗi khi cập nhật tài khoản (Email có thể đã trùng với tài khoản khác)!", "Lỗi CSDL", JOptionPane.ERROR_MESSAGE);
                 }
             } else {
                 User newU = new User(0, name, email, pass, phone, role);

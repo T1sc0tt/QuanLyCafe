@@ -30,7 +30,7 @@ CREATE TABLE `orders` (  `id` INT NOT NULL AUTO_INCREMENT,  `customer_id` INT DE
 
 -- 6. Table: order_details
 DROP TABLE IF EXISTS `order_details`;
-CREATE TABLE `order_details` (  `id` INT NOT NULL AUTO_INCREMENT,  `order_id` INT NOT NULL,  `product_id` INT NOT NULL,  `quantity` INT NOT NULL DEFAULT 1,  `unit_price` DECIMAL(10,2) NOT NULL DEFAULT 0.00,  `line_total` DECIMAL(10,2) NOT NULL DEFAULT 0.00,  PRIMARY KEY (`id`),  KEY `fk_od_order` (`order_id`),  KEY `fk_od_prod` (`product_id`),  CONSTRAINT `fk_od_order` FOREIGN KEY (`order_id`) REFERENCES `orders` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,  CONSTRAINT `fk_od_prod` FOREIGN KEY (`product_id`) REFERENCES `products` (`id`) ON DELETE CASCADE ON UPDATE CASCADE) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE `order_details` (  `id` INT NOT NULL AUTO_INCREMENT,  `order_id` INT NOT NULL,  `product_id` INT NOT NULL,  `quantity` INT NOT NULL DEFAULT 1,  `unit_price` DECIMAL(10,2) NOT NULL DEFAULT 0.00,  `line_total` DECIMAL(10,2) NOT NULL DEFAULT 0.00,  PRIMARY KEY (`id`),  KEY `fk_od_order` (`order_id`),  KEY `fk_od_prod` (`product_id`),  CONSTRAINT `fk_od_order` FOREIGN KEY (`order_id`) REFERENCES `orders` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,  CONSTRAINT `fk_od_prod` FOREIGN KEY (`product_id`) REFERENCES `products` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Sample Seed Data
 INSERT INTO `users` (`id`, `fullname`, `email`, `password`, `phone`, `role`) VALUES
@@ -45,10 +45,10 @@ INSERT INTO `categories` (`id`, `name`, `description`) VALUES
 (4, 'Bánh Ngọt & Tráng Miệng', 'Bánh Tiramisu, Croissant, Mousse chanh dây');
 
 INSERT INTO `customers` (`id`, `name`, `email`, `phone`, `address`, `orders_count`) VALUES
-(1, 'Nguyễn Hà Duy Anh', 'duyanh09112006@gmail.com', '0336106980', 'Phúc Trại, Thượng Phúc, Hà Nội', 5),
-(2, 'Đào Gia Thế Vũ', 'thevu@gmail.com', '0988776655', 'Triều Đông, Thượng Phúc, Hà Nội', 3),
+(1, 'Nguyễn Hà Duy Anh', 'duyanh09112006@gmail.com', '0336106980', 'Phúc Trại, Thượng Phúc, Hà Nội', 1),
+(2, 'Đào Gia Thế Vũ', 'thevu@gmail.com', '0988776655', 'Triều Đông, Thượng Phúc, Hà Nội', 1),
 (3, 'Nguyễn Đức Anh', 'ducanh@gmail.com', '0911223344', '12 Phương Liệt, Thanh Xuân Hà Nội', 1),
-(4, 'Nguyen Huu Bac', 'Huubac@gmail.com', '0909090909', 'Tai quan', 12);
+(4, 'Nguyen Huu Bac', 'Huubac@gmail.com', '0909090909', 'Tai quan', 1);
 
 INSERT INTO `products` (`id`, `category_id`, `name`, `description`, `price`, `image_path`) VALUES
 (1, 1, 'Cà Phê Đen Đá', 'Cà phê Robusta Buôn Ma Thuột đậm đà, vị đắng dịu', 25000.00, 'images/cafe_den.png'),
@@ -60,7 +60,7 @@ INSERT INTO `products` (`id`, `category_id`, `name`, `description`, `price`, `im
 (7, 3, 'Matcha Đá Xay', 'Bột trà xanh Nhật Bản xay cùng sữa tươi và kem whipping', 50000.00, 'images/matchadaxay.png'),
 (8, 4, 'Bánh Tiramisu Ý', 'Bánh tiramisu cacao phủ bột mịn tan chảy trong miệng', 38000.00, 'images/tiramisu.png'),
 (9, 4, 'Bánh Sừng Bò Croissant', 'Bánh sừng bò nướng giòn tan ngập hương bơ thơm phức', 30000.00, 'images/banhsungbo.png'),
-(11, 2, 'Espresso', 'Espresso là thức uống cà phê độc đáo với hương vị mạnh mẽ, bùng nổ, đại diện cho văn hóa cà phê Ý hiện đại và đã chinh phục khẩu vị cà phê của người yêu thích cà phê trên toàn thế giới.', 45000.00, 'images/espresso.png');
+(10, 2, 'Espresso', 'Espresso là thức uống cà phê độc đáo với hương vị mạnh mẽ, bùng nổ, đại diện cho văn hóa cà phê Ý hiện đại và đã chinh phục khẩu vị cà phê của người yêu thích cà phê trên toàn thế giới.', 45000.00, 'images/espresso.png');
 
 
 INSERT INTO `orders` (`id`, `customer_id`, `user_id`, `total`, `status`, `order_date`) VALUES

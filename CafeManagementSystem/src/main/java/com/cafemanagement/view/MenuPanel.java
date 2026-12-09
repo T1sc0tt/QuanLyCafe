@@ -34,6 +34,7 @@ public class MenuPanel extends JPanel {
     private JLabel lblPreviewPrice;
     private List<Product> currentProducts;
     private List<Category> categoryList;
+    private boolean isLoadingCategories = false;
 
     public static final Color BROWN_PRIMARY = new Color(74, 44, 17);
 
@@ -93,7 +94,16 @@ public class MenuPanel extends JPanel {
         btnDelete.setCursor(new Cursor(Cursor.HAND_CURSOR));
         btnDelete.addActionListener(e -> deleteSelectedProduct());
 
+        JButton btnCategories = new JButton("Danh mục", ImageUtil.getButtonIcon("icon_menu.png", 16));
+        btnCategories.setBackground(new Color(110, 50, 140));
+        btnCategories.setForeground(Color.WHITE);
+        btnCategories.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        btnCategories.setFocusPainted(false);
+        btnCategories.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        btnCategories.addActionListener(e -> showManageCategoriesDialog());
+
         if (currentUser.isAdmin()) {
+            actionPanel.add(btnCategories);
             actionPanel.add(btnAdd);
             actionPanel.add(btnEdit);
             actionPanel.add(btnDelete);
@@ -119,6 +129,7 @@ public class MenuPanel extends JPanel {
         filterBar.add(new JLabel("Tìm kiếm món:"));
         txtSearch = new JTextField();
         txtSearch.setPreferredSize(new Dimension(220, 36));
+        txtSearch.addActionListener(e -> searchProducts());
         filterBar.add(txtSearch);
 
         JButton btnSearch = new JButton("Tìm", ImageUtil.getButtonIcon("icon_search.png", 15));
@@ -130,7 +141,15 @@ public class MenuPanel extends JPanel {
 
         JButton btnReset = new JButton("Tất cả");
         btnReset.setBackground(new Color(240, 240, 240));
-        btnReset.addActionListener(e -> loadProducts());
+        btnReset.addActionListener(e -> {
+            txtSearch.setText("");
+            isLoadingCategories = true;
+            if (cbCategories.getItemCount() > 0) {
+                cbCategories.setSelectedIndex(0);
+            }
+            isLoadingCategories = false;
+            loadProducts();
+        });
         filterBar.add(btnReset);
 
         centerPanel.add(filterBar, BorderLayout.NORTH);
@@ -176,18 +195,18 @@ public class MenuPanel extends JPanel {
         lblPreviewTitle.setForeground(new Color(90, 90, 90));
         previewPanel.add(lblPreviewTitle, BorderLayout.NORTH);
 
-        lblImagePreview = new JLabel(ImageUtil.getImage("cafe_den.png", 180, 180), SwingConstants.CENTER);
+        lblImagePreview = new JLabel(ImageUtil.getImage("default_dish.png", 180, 180), SwingConstants.CENTER);
         lblImagePreview.setPreferredSize(new Dimension(190, 190));
         lblImagePreview.setBorder(BorderFactory.createLineBorder(new Color(230, 230, 230)));
         previewPanel.add(lblImagePreview, BorderLayout.CENTER);
 
         JPanel previewInfo = new JPanel(new GridLayout(2, 1, 0, 4));
         previewInfo.setBackground(Color.WHITE);
-        lblPreviewName = new JLabel("Cà phê đen đá", SwingConstants.CENTER);
+        lblPreviewName = new JLabel("Chọn một món để xem", SwingConstants.CENTER);
         lblPreviewName.setFont(new Font("Segoe UI", Font.BOLD, 14));
         lblPreviewName.setForeground(BROWN_PRIMARY);
 
-        lblPreviewPrice = new JLabel("25,000 VNĐ", SwingConstants.CENTER);
+        lblPreviewPrice = new JLabel(" ", SwingConstants.CENTER);
         lblPreviewPrice.setFont(new Font("Segoe UI", Font.BOLD, 13));
         lblPreviewPrice.setForeground(new Color(46, 125, 50));
 
@@ -216,11 +235,16 @@ public class MenuPanel extends JPanel {
     }
 
     private void loadCategories() {
-        categoryList = categoryDAO.getAllCategories();
-        cbCategories.removeAllItems();
-        cbCategories.addItem("-- Tất cả danh mục --");
-        for (Category c : categoryList) {
-            cbCategories.addItem(c.getName());
+        isLoadingCategories = true;
+        try {
+            categoryList = categoryDAO.getAllCategories();
+            cbCategories.removeAllItems();
+            cbCategories.addItem("-- Tất cả danh mục --");
+            for (Category c : categoryList) {
+                cbCategories.addItem(c.getName());
+            }
+        } finally {
+            isLoadingCategories = false;
         }
     }
 
@@ -230,6 +254,7 @@ public class MenuPanel extends JPanel {
     }
 
     private void filterByCategory() {
+        if (isLoadingCategories) return;
         int idx = cbCategories.getSelectedIndex();
         if (idx <= 0) {
             loadProducts();
@@ -263,7 +288,144 @@ public class MenuPanel extends JPanel {
                 });
             }
             tblProducts.setRowSelectionInterval(0, 0);
+        } else {
+            lblPreviewName.setText("Không có món nào");
+            lblPreviewPrice.setText(" ");
+            lblImagePreview.setIcon(ImageUtil.getImage("default_dish.png", 180, 180));
         }
+    }
+
+    /**
+     * Hộp thoại Quản lý Danh mục (Thêm / Sửa / Xóa)
+     */
+    private void showManageCategoriesDialog() {
+        JDialog dialog = new JDialog((Frame) SwingUtilities.getWindowAncestor(this), "Quản lý Danh mục món", true);
+        dialog.setSize(620, 440);
+        dialog.setLocationRelativeTo(this);
+        dialog.setLayout(new BorderLayout(10, 10));
+
+        DefaultTableModel catModel = new DefaultTableModel(new String[]{"ID", "Tên danh mục", "Mô tả"}, 0) {
+            @Override
+            public boolean isCellEditable(int r, int c) { return false; }
+        };
+        JTable tblCats = new JTable(catModel);
+        tblCats.setRowHeight(30);
+
+        final List<Category> dialogCats = new java.util.ArrayList<>();
+        Runnable reloadCatTable = () -> {
+            dialogCats.clear();
+            dialogCats.addAll(categoryDAO.getAllCategories());
+            catModel.setRowCount(0);
+            for (Category c : dialogCats) {
+                catModel.addRow(new Object[]{c.getId(), c.getName(), c.getDescription() != null ? c.getDescription() : ""});
+            }
+            loadCategories();
+            loadProducts();
+        };
+        reloadCatTable.run();
+
+        JPanel formPanel = new JPanel(new GridLayout(2, 2, 8, 8));
+        formPanel.setBackground(Color.WHITE);
+        formPanel.setBorder(new EmptyBorder(12, 15, 8, 15));
+        JTextField txtCatName = new JTextField();
+        JTextField txtCatDesc = new JTextField();
+        formPanel.add(new JLabel("Tên danh mục (*):"));
+        formPanel.add(txtCatName);
+        formPanel.add(new JLabel("Mô tả:"));
+        formPanel.add(txtCatDesc);
+
+        tblCats.getSelectionModel().addListSelectionListener(ev -> {
+            int row = tblCats.getSelectedRow();
+            if (row >= 0 && row < dialogCats.size()) {
+                Category c = dialogCats.get(row);
+                txtCatName.setText(c.getName());
+                txtCatDesc.setText(c.getDescription() != null ? c.getDescription() : "");
+            }
+        });
+
+        JPanel btnBar = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 10));
+        btnBar.setBackground(Color.WHITE);
+
+        JButton btnCatAdd = new JButton("Thêm", ImageUtil.getButtonIcon("icon_add.png", 14));
+        btnCatAdd.setBackground(new Color(46, 125, 50));
+        btnCatAdd.setForeground(Color.WHITE);
+        btnCatAdd.addActionListener(ev -> {
+            String name = txtCatName.getText().trim();
+            if (!ValidationUtil.requireNonEmpty(name, "Tên danh mục", dialog)) return;
+            Category c = new Category(0, name, txtCatDesc.getText().trim());
+            if (categoryDAO.addCategory(c)) {
+                JOptionPane.showMessageDialog(dialog, "Thêm danh mục thành công!", "Thành Công", JOptionPane.INFORMATION_MESSAGE);
+                txtCatName.setText("");
+                txtCatDesc.setText("");
+                reloadCatTable.run();
+            } else {
+                JOptionPane.showMessageDialog(dialog, "Lỗi thêm danh mục (Tên danh mục có thể đã tồn tại)!", "Lỗi CSDL", JOptionPane.ERROR_MESSAGE);
+            }
+        });
+
+        JButton btnCatEdit = new JButton("Cập nhật", ImageUtil.getButtonIcon("icon_edit.png", 14));
+        btnCatEdit.setBackground(BROWN_PRIMARY);
+        btnCatEdit.setForeground(Color.WHITE);
+        btnCatEdit.addActionListener(ev -> {
+            int row = tblCats.getSelectedRow();
+            if (row < 0 || row >= dialogCats.size()) {
+                JOptionPane.showMessageDialog(dialog, "Vui lòng chọn danh mục cần sửa!", "Thông Báo", JOptionPane.WARNING_MESSAGE);
+                return;
+            }
+            String name = txtCatName.getText().trim();
+            if (!ValidationUtil.requireNonEmpty(name, "Tên danh mục", dialog)) return;
+            Category c = dialogCats.get(row);
+            c.setName(name);
+            c.setDescription(txtCatDesc.getText().trim());
+            if (categoryDAO.updateCategory(c)) {
+                JOptionPane.showMessageDialog(dialog, "Cập nhật danh mục thành công!", "Thành Công", JOptionPane.INFORMATION_MESSAGE);
+                reloadCatTable.run();
+            } else {
+                JOptionPane.showMessageDialog(dialog, "Lỗi cập nhật danh mục (Tên có thể bị trùng)!", "Lỗi CSDL", JOptionPane.ERROR_MESSAGE);
+            }
+        });
+
+        JButton btnCatDel = new JButton("Xóa", ImageUtil.getButtonIcon("icon_delete.png", 14));
+        btnCatDel.setBackground(new Color(192, 57, 43));
+        btnCatDel.setForeground(Color.WHITE);
+        btnCatDel.addActionListener(ev -> {
+            int row = tblCats.getSelectedRow();
+            if (row < 0 || row >= dialogCats.size()) {
+                JOptionPane.showMessageDialog(dialog, "Vui lòng chọn danh mục cần xóa!", "Thông Báo", JOptionPane.WARNING_MESSAGE);
+                return;
+            }
+            Category c = dialogCats.get(row);
+            int confirm = JOptionPane.showConfirmDialog(dialog,
+                    "Xóa danh mục \"" + c.getName() + "\"?\n(Các món thuộc danh mục này sẽ chuyển sang nhóm 'Khác')",
+                    "Xác nhận xóa", JOptionPane.YES_NO_OPTION);
+            if (confirm == JOptionPane.YES_OPTION) {
+                if (categoryDAO.deleteCategory(c.getId())) {
+                    JOptionPane.showMessageDialog(dialog, "Đã xóa danh mục thành công!", "Thành Công", JOptionPane.INFORMATION_MESSAGE);
+                    txtCatName.setText("");
+                    txtCatDesc.setText("");
+                    reloadCatTable.run();
+                } else {
+                    JOptionPane.showMessageDialog(dialog, "Không thể xóa danh mục này!", "Lỗi CSDL", JOptionPane.ERROR_MESSAGE);
+                }
+            }
+        });
+
+        JButton btnClose = new JButton("Đóng");
+        btnClose.addActionListener(ev -> dialog.dispose());
+
+        btnBar.add(btnCatAdd);
+        btnBar.add(btnCatEdit);
+        btnBar.add(btnCatDel);
+        btnBar.add(btnClose);
+
+        JPanel southPanel = new JPanel(new BorderLayout());
+        southPanel.setBackground(Color.WHITE);
+        southPanel.add(formPanel, BorderLayout.CENTER);
+        southPanel.add(btnBar, BorderLayout.SOUTH);
+
+        dialog.add(new JScrollPane(tblCats), BorderLayout.CENTER);
+        dialog.add(southPanel, BorderLayout.SOUTH);
+        dialog.setVisible(true);
     }
 
     private void deleteSelectedProduct() {
@@ -281,7 +443,7 @@ public class MenuPanel extends JPanel {
                 JOptionPane.showMessageDialog(this, "Đã xóa món thành công!", "Thành Công", JOptionPane.INFORMATION_MESSAGE);
                 loadProducts();
             } else {
-                JOptionPane.showMessageDialog(this, "Không thể xóa món này do đã có đơn hàng liên kết!", "Lỗi Xóa", JOptionPane.ERROR_MESSAGE);
+                JOptionPane.showMessageDialog(this, "Không thể xóa món này vì đã phát sinh trong hóa đơn lịch sử!", "Lỗi Xóa", JOptionPane.ERROR_MESSAGE);
             }
         }
     }

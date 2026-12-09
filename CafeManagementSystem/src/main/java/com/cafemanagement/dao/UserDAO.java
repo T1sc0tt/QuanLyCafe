@@ -9,7 +9,10 @@ import java.util.List;
 
 public class UserDAO {
 
-    public User login(String email, String password) {
+    /**
+     * Xác thực đăng nhập và ném SQLException nếu lỗi kết nối CSDL
+     */
+    public User authenticate(String email, String password) throws SQLException {
         String sql = "SELECT * FROM users WHERE email = ? AND password = ? LIMIT 1";
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
@@ -20,10 +23,34 @@ public class UserDAO {
                     return mapResultSetToUser(rs);
                 }
             }
+        }
+        return null;
+    }
+
+    public User login(String email, String password) {
+        try {
+            return authenticate(email, password);
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return null;
+        }
+    }
+
+    /**
+     * Đổi mật khẩu cho người dùng đang đăng nhập (kiểm tra khớp mật khẩu cũ)
+     */
+    public boolean changePassword(int userId, String currentPassword, String newPassword) {
+        String sql = "UPDATE users SET password = ? WHERE id = ? AND password = ?";
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, newPassword);
+            stmt.setInt(2, userId);
+            stmt.setString(3, currentPassword);
+            return stmt.executeUpdate() > 0;
         } catch (SQLException e) {
             e.printStackTrace();
         }
-        return null;
+        return false;
     }
 
     public List<User> getAllUsers() {

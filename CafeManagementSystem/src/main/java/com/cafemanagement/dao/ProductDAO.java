@@ -103,7 +103,28 @@ public class ProductDAO {
         return false;
     }
 
+    /**
+     * Kiểm tra món đã từng phát sinh trong chi tiết hóa đơn hay chưa
+     */
+    public boolean isProductUsedInOrders(int productId) {
+        String sql = "SELECT 1 FROM order_details WHERE product_id = ? LIMIT 1";
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setInt(1, productId);
+            try (ResultSet rs = stmt.executeQuery()) {
+                return rs.next();
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return true; // Mặc định an toàn nếu lỗi truy vấn
+    }
+
     public boolean deleteProduct(int id) {
+        // Không cho phép xóa món đã có trong hóa đơn lịch sử để bảo toàn chi tiết đơn hàng
+        if (isProductUsedInOrders(id)) {
+            return false;
+        }
         String sql = "DELETE FROM products WHERE id = ?";
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
