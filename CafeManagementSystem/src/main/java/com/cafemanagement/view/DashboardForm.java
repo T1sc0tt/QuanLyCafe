@@ -8,6 +8,8 @@ import com.cafemanagement.util.ValidationUtil;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -25,6 +27,10 @@ public class DashboardForm extends JFrame {
     private CustomersPanel pnlCustomers;
     private OrdersPanel pnlOrders;
     private UsersPanel pnlUsers;
+    private JLabel lblClock;
+    private Thread clockThread;
+    private volatile boolean clockRunning = false;
+    private static final DateTimeFormatter CLOCK_FORMATTER = DateTimeFormatter.ofPattern("HH:mm:ss - dd/MM/yyyy");
 
     // Bảng màu chuẩn: Panel điều khiển màu nâu cà phê, còn lại màu trắng
     public static final Color BROWN_PRIMARY = new Color(74, 44, 17);    // #4A2C11
@@ -41,6 +47,7 @@ public class DashboardForm extends JFrame {
         setLocationRelativeTo(null);
 
         initComponents();
+        startRealtimeClock();
     }
 
     private void initComponents() {
@@ -54,19 +61,33 @@ public class DashboardForm extends JFrame {
         sidebar.setPreferredSize(new Dimension(250, 750));
         sidebar.setBackground(BROWN_PRIMARY);
 
-        // Header thương hiệu & người dùng (Nâu đậm hơn một chút để tạo chiều sâu)
-        JPanel brandPanel = new JPanel(new BorderLayout(10, 10));
+        // Header thương hiệu, đồng hồ thời gian thực & người dùng (Nâu đậm hơn một chút để tạo chiều sâu)
+        JPanel brandPanel = new JPanel(new BorderLayout(10, 8));
         brandPanel.setBackground(BROWN_DARK);
-        brandPanel.setBorder(new EmptyBorder(25, 20, 20, 20));
+        brandPanel.setBorder(new EmptyBorder(22, 20, 18, 20));
+
+        JPanel brandTop = new JPanel(new BorderLayout(0, 6));
+        brandTop.setOpaque(false);
 
         JLabel lblLogo = new JLabel("CAFE MANAGEMENT", ImageUtil.getButtonIcon("cafe_logo.png", 32), SwingConstants.LEFT);
         lblLogo.setFont(new Font("Segoe UI", Font.BOLD, 16));
         lblLogo.setForeground(Color.WHITE);
         lblLogo.setIconTextGap(10);
 
+        lblClock = new JLabel(LocalDateTime.now().format(CLOCK_FORMATTER), SwingConstants.RIGHT);
+        lblClock.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        lblClock.setForeground(new Color(245, 214, 175));
+        lblClock.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(0, 0, 1, 0, new Color(90, 56, 26)),
+                new EmptyBorder(2, 0, 8, 0)
+        ));
+
+        brandTop.add(lblLogo, BorderLayout.NORTH);
+        brandTop.add(lblClock, BorderLayout.SOUTH);
+
         JPanel userBox = new JPanel(new GridLayout(2, 1, 0, 3));
         userBox.setOpaque(false);
-        userBox.setBorder(new EmptyBorder(10, 0, 0, 0));
+        userBox.setBorder(new EmptyBorder(4, 0, 0, 0));
 
         JLabel lblUser = new JLabel("" + currentUser.getFullname());
         lblUser.setFont(new Font("Segoe UI", Font.BOLD, 13));
@@ -79,7 +100,7 @@ public class DashboardForm extends JFrame {
         userBox.add(lblUser);
         userBox.add(lblRole);
 
-        brandPanel.add(lblLogo, BorderLayout.NORTH);
+        brandPanel.add(brandTop, BorderLayout.NORTH);
         brandPanel.add(userBox, BorderLayout.CENTER);
         sidebar.add(brandPanel, BorderLayout.NORTH);
 
@@ -296,11 +317,50 @@ public class DashboardForm extends JFrame {
         }
     }
 
+    /**
+     * Khởi chạy luồng chạy ngầm (Thread) cập nhật đồng hồ thời gian thực mỗi giây
+     */
+    private void startRealtimeClock() {
+        clockRunning = true;
+        clockThread = new Thread(() -> {
+            while (clockRunning) {
+                String currentTime = LocalDateTime.now().format(CLOCK_FORMATTER);
+                SwingUtilities.invokeLater(() -> {
+                    if (lblClock != null) {
+                        lblClock.setText(currentTime);
+                    }
+                });
+                try {
+                    Thread.sleep(1000);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    break;
+                }
+            }
+        }, "RealtimeClock-Thread");
+        clockThread.setDaemon(true);
+        clockThread.start();
+    }
+
+    private void stopRealtimeClock() {
+        clockRunning = false;
+        if (clockThread != null) {
+            clockThread.interrupt();
+        }
+    }
+
+    @Override
+    public void dispose() {
+        stopRealtimeClock();
+        super.dispose();
+    }
+
     private void logout() {
         int confirm = JOptionPane.showConfirmDialog(this,
                 "Bạn có chắc chắn muốn đăng xuất khỏi hệ thống?",
                 "Xác nhận đăng xuất", JOptionPane.YES_NO_OPTION);
         if (confirm == JOptionPane.YES_OPTION) {
+            stopRealtimeClock();
             new LoginForm().setVisible(true);
             dispose();
         }
