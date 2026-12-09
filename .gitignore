@@ -1,0 +1,22 @@
+# Maven / Java build outputs
+target/
+**/target/
+*.class
+*.jar
+*.war
+*.ear
+
+# IDE & Editor files
+.vscode/
+.idea/
+*.iml
+.classpath
+.project
+.settings/
+.factorypath
+nbproject/private/
+
+# OS & Logs
+.DS_Store
+Thumbs.db
+*.log
