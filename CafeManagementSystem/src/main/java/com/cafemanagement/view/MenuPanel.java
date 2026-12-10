@@ -113,6 +113,16 @@ public class MenuPanel extends JPanel {
         btnCategories.setCursor(new Cursor(Cursor.HAND_CURSOR));
         btnCategories.addActionListener(e -> showManageCategoriesDialog());
 
+        btnViewMode = new JButton("Dạng Thẻ", ImageUtil.getButtonIcon("icon_menu.png", 15));
+        btnViewMode.setBackground(new Color(26, 86, 180)); // Xanh dương nổi bật
+        btnViewMode.setForeground(Color.WHITE);
+        btnViewMode.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        btnViewMode.setFocusPainted(false);
+        btnViewMode.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        btnViewMode.setToolTipText("Chuyển đổi qua lại giữa Dạng Bảng và Dạng Thẻ (Grid)");
+        btnViewMode.addActionListener(e -> toggleViewMode());
+        actionPanel.add(btnViewMode);
+
         if (currentUser.isAdmin()) {
             actionPanel.add(btnCategories);
             actionPanel.add(btnAdd);
@@ -162,15 +172,6 @@ public class MenuPanel extends JPanel {
             loadProducts();
         });
         filterBar.add(btnReset);
-
-        btnViewMode = new JButton("Dạng Thẻ (Grid)", ImageUtil.getButtonIcon("icon_menu.png", 14));
-        btnViewMode.setBackground(new Color(98, 59, 25));
-        btnViewMode.setForeground(Color.WHITE);
-        btnViewMode.setFont(new Font("Segoe UI", Font.BOLD, 12));
-        btnViewMode.setFocusPainted(false);
-        btnViewMode.setCursor(new Cursor(Cursor.HAND_CURSOR));
-        btnViewMode.addActionListener(e -> toggleViewMode());
-        filterBar.add(btnViewMode);
 
         centerPanel.add(filterBar, BorderLayout.NORTH);
 
@@ -266,7 +267,7 @@ public class MenuPanel extends JPanel {
             renderCards(currentProducts);
             viewSwitchLayout.show(viewSwitchPanel, "cards");
         } else {
-            btnViewMode.setText("Dạng Thẻ (Grid)");
+            btnViewMode.setText("Dạng Thẻ");
             viewSwitchLayout.show(viewSwitchPanel, "table");
         }
     }
