@@ -50,7 +50,7 @@
 QuanLyCafe/
 ├── .gitignore                                      # Loại trừ thư mục build (target/, *.class, IDE files)
 ├── BaoCaoKLTN.docx                                 # Báo cáo đồ án/khóa luận (Mục lục tự động, UML/ERD, thuật toán & ảnh giao diện)
-├── BÁO CÁO HỆ THỐNG QUẢN LÝ QUÁN CAFE.pptx         # Slide thuyết trình báo cáo (27 slide)
+├── BÁO CÁO HỆ THỐNG QUẢN LÝ QUÁN CAFE.pptx         # Slide thuyết trình báo cáo (18 slide)
 ├── README.md                                       # Tài liệu hướng dẫn chính
 └── CafeManagementSystem/
     ├── pom.xml                                     # Cấu hình Maven, dependencies & đóng gói thư mục images/
@@ -162,7 +162,7 @@ Toàn bộ hệ thống đã được kiểm thử tổng thể không phá hủ
 ## 📄 Tài liệu báo cáo đi kèm
 
 - **Báo cáo Word:** [`BaoCaoKLTN.docx`](BaoCaoKLTN.docx) — Tài liệu báo cáo hoàn chỉnh với Mục lục tự động, cơ sở lý thuyết & thuật toán cốt lõi, hệ thống sơ đồ phân tích thiết kế (Kiến trúc, BFD, Use Case, Sequence, Class, ERD), đặc tả 6 bảng CSDL và ảnh chụp giao diện thực tế.
-- **Slide thuyết trình:** [`BÁO CÁO HỆ THỐNG QUẢN LÝ QUÁN CAFE.pptx`](B%C3%81O%20C%C3%81O%20H%E1%BB%86%20TH%E1%BB%90NG%20QU%E1%BA%A2N%20L%C3%9D%20QU%C3%81N%20CAFE.pptx) — Bộ 27 slide trình chiếu đã cập nhật đầy đủ nội dung và hình ảnh đồng bộ với báo cáo Word.
+- **Slide thuyết trình:** [`BÁO CÁO HỆ THỐNG QUẢN LÝ QUÁN CAFE.pptx`](B%C3%81O%20C%C3%81O%20H%E1%BB%86%20TH%E1%BB%90NG%20QU%E1%BA%A2N%20L%C3%9D%20QU%C3%81N%20CAFE.pptx) — Bộ 18 slide trình chiếu tinh gọn đã đồng bộ nội dung, 07 thuật toán cốt lõi và hình ảnh mới nhất với báo cáo Word.
 
 ---
 
